@@ -820,10 +820,108 @@ function pickScheduleSlotForMatch(
   return { slot: byLeastConflict[0], issue: "conflict" };
 }
 
+// "G vs G" y "P vs P" (los partidos dependientes de una zona de 4) no tienen
+// pareja definida todavia -> no se les puede chequear disponibilidad. Pero SI
+// se sabe cuando pueden jugarse como muy pronto: recien cuando termino el mas
+// tardio de "1 vs 2"/"3 vs 4" (hace falta el resultado de los dos). Se busca,
+// en orden de preferencia:
+//   1. El horario que arranca EXACTO cuando termina el partido ancla, en la
+//      misma sede/cancha (no hace falta cambiar de cancha).
+//   2. El horario mas cercano (misma sede/dia) a partir de ese momento, en
+//      cualquier cancha libre.
+//   3. Si no hay ninguno libre a partir del ancla, el de menos choques entre
+//      TODOS los horarios (igual que el nivel 3 de pickScheduleSlotForMatch).
+// Devuelve null si no hay partido ancla (zona todavia incompleta).
+function pickScheduleSlotForDependentMatch(
+  slots: any[],
+  usedSlotIds: Set<string>,
+  anchor: { dayKey: string; endMinutes: number; venueId: string; courtIndex: number } | null
+): AutoSchedulePick | null {
+  if (!anchor) return null;
+
+  const isFree = (slot: any) => !usedSlotIds.has(slot.id);
+
+  const sameCourtExact = slots.filter(
+    (slot) =>
+      isFree(slot) &&
+      slot.dayKey === anchor.dayKey &&
+      slot.venueId === anchor.venueId &&
+      (slot.courtIndex || 0) === anchor.courtIndex &&
+      slot.startMinutes === anchor.endMinutes
+  );
+  if (sameCourtExact.length) {
+    return { slot: sameCourtExact[0], issue: "none" };
+  }
+
+  const anyCourtAfterAnchor = slots
+    .filter((slot) => isFree(slot) && slot.dayKey === anchor.dayKey && slot.startMinutes >= anchor.endMinutes)
+    .sort((a, b) => a.startMinutes - b.startMinutes || a.courtIndex - b.courtIndex);
+  if (anyCourtAfterAnchor.length) {
+    return { slot: anyCourtAfterAnchor[0], issue: "availability" };
+  }
+
+  const byLeastConflict = [...slots].sort(
+    (a, b) => (usedSlotIds.has(a.id) ? 1 : 0) - (usedSlotIds.has(b.id) ? 1 : 0)
+  );
+  return { slot: byLeastConflict[0], issue: "conflict" };
+}
+
+// Agenda "G vs G" y "P vs P" para una zona de 4 ya resuelta (muta
+// matchSchedules y usedSlotIds in-place). Devuelve cuantos de los dos
+// quedaron con advertencia (sin ancla, o sin horario ideal a continuacion).
+function scheduleDependentZoneMatches(
+  matchSchedules: Record<string, any>,
+  slots: any[],
+  usedSlotIds: Set<string>,
+  matchDurationMinutes: number
+): number {
+  let needsReview = 0;
+
+  const getAnchorFromSchedule = (matchLabel: string) => {
+    const schedule = matchSchedules[matchLabel];
+    if (!schedule?.dayKey || !schedule?.startTime || !schedule?.venueId) return null;
+    return {
+      dayKey: schedule.dayKey,
+      endMinutes: parseTimeToMinutes(schedule.startTime) + matchDurationMinutes,
+      venueId: schedule.venueId,
+      courtIndex: schedule.courtIndex || 0,
+    };
+  };
+
+  const scheduleDependent = (matchLabel: string, anchor: ReturnType<typeof getAnchorFromSchedule>) => {
+    const picked = pickScheduleSlotForDependentMatch(slots, usedSlotIds, anchor);
+    if (!picked) return null;
+    if (picked.issue !== "none") needsReview++;
+
+    usedSlotIds.add(picked.slot.id);
+    matchSchedules[matchLabel] = {
+      ...(matchSchedules[matchLabel] || {}),
+      dayKey: picked.slot.dayKey,
+      startTime: formatMinutesToTime(picked.slot.startMinutes),
+      venueId: picked.slot.venueId,
+      courtIndex: picked.slot.courtIndex || 0,
+    };
+    return getAnchorFromSchedule(matchLabel);
+  };
+
+  const anchor1v2 = getAnchorFromSchedule("1 vs 2");
+  const anchor3v4 = getAnchorFromSchedule("3 vs 4");
+  if (!anchor1v2 && !anchor3v4) return 0;
+
+  const gvgAnchor =
+    anchor1v2 && anchor3v4 ? (anchor1v2.endMinutes >= anchor3v4.endMinutes ? anchor1v2 : anchor3v4) : anchor1v2 || anchor3v4;
+
+  const gvgResultAnchor = scheduleDependent("G vs G", gvgAnchor);
+  scheduleDependent("P vs P", gvgResultAnchor);
+
+  return needsReview;
+}
+
 // Equivalente a buildAutoMatchSchedules: asigna dia/horario/cancha a cada
-// partido numerico (no a "G vs G"/"P vs P", que dependen de resultados que
-// todavia no existen) cruzando la disponibilidad real de ambas parejas y
-// evitando que una misma pareja juegue 2 partidos superpuestos. SIEMPRE
+// partido numerico cruzando la disponibilidad real de ambas parejas y
+// evitando que una misma pareja juegue 2 partidos superpuestos; despues,
+// en zonas de 4, agenda "G vs G"/"P vs P" con scheduleDependentZoneMatches
+// (sin pareja definida todavia, pero ya con cancha/horario fijado). SIEMPRE
 // asigna un horario a cada partido (ver pickScheduleSlotForMatch); el
 // llamador puede fijarse en needsReviewCount para saber cuantos quedaron
 // fuera del caso ideal.
@@ -875,6 +973,10 @@ export function buildAutoMatchSchedules(
         courtIndex: chosen.courtIndex || 0,
       };
     });
+
+    if (matchLabels.includes("G vs G")) {
+      needsReviewCount += scheduleDependentZoneMatches(matchSchedules, slots, usedSlotIds, matchDurationMinutes);
+    }
 
     return { ...zone, matchSchedules };
   });
@@ -952,6 +1054,18 @@ export function buildAutoMatchSchedulesAcrossZones(
       venueId: chosen.venueId,
       courtIndex: chosen.courtIndex || 0,
     };
+  });
+
+  // Segunda pasada, zona por zona: en las zonas de 4, "1 vs 2" y "3 vs 4" ya
+  // tienen horario (pasada anterior) -> ahora se puede agendar "G vs G"/"P
+  // vs P" aunque todavia no haya pareja definida (ver scheduleDependentZoneMatches).
+  zones.forEach((zone) => {
+    const matchLabels = buildPlanningMatchLabels(zone.registrationIds.length);
+    if (!matchLabels.includes("G vs G")) return;
+    const zoneKey = `${zone.__tournamentId}:${zone.id}`;
+    const matchSchedules = matchSchedulesByZoneKey.get(zoneKey) || { ...(zone.matchSchedules || {}) };
+    needsReviewCount += scheduleDependentZoneMatches(matchSchedules, slots, usedSlotIds, matchDurationMinutes);
+    matchSchedulesByZoneKey.set(zoneKey, matchSchedules);
   });
 
   const scheduledZones = zones.map((zone) => {
