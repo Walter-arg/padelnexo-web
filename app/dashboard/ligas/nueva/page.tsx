@@ -103,6 +103,7 @@ function defaultForm() {
     registrationFeeEnabled: false,
     registrationFeeAmount:  "",
     roundPricePerPlayer:    "",
+    manualApprovalEnabled:  true,
 
     matchFormat:               "two_sets_super_tiebreak" as "three_full_sets" | "two_sets_super_tiebreak" | "single_set",
     singleSetPointsToWin:      6,
@@ -540,6 +541,12 @@ export default function NuevaLigaPage() {
         winByTwo:    form.superTieBreakWinByTwo,
       },
       scoringSettings,
+
+      publicLinkConfig: {
+        registrationEnabled: false,
+        manualApproval:      form.manualApprovalEnabled,
+        followEnabled:       true,
+      },
 
       complejo,
       complejoNombre: complejo.nombre,
@@ -1041,6 +1048,35 @@ export default function NuevaLigaPage() {
               />
               <FieldError msg={errors.roundPricePerPlayer} />
             </div>
+          </SectionCard>
+
+          {/* ── Card 5b: Inscripciones ───────────────────────────── */}
+          <SectionCard title="Inscripciones">
+            <FieldLabel>Aprobar inscripciones manualmente</FieldLabel>
+            <div className="flex gap-2">
+              {[
+                { value: true,  label: "Si" },
+                { value: false, label: "No, automatica" },
+              ].map((o) => (
+                <button
+                  key={String(o.value)}
+                  type="button"
+                  onClick={() => set("manualApprovalEnabled", o.value)}
+                  className={`flex-1 py-2.5 px-3 rounded-2xl border text-sm font-bold transition-all ${
+                    form.manualApprovalEnabled === o.value
+                      ? "bg-pn-dark border-pn-dark text-white"
+                      : "bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300"
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-2">
+              {form.manualApprovalEnabled
+                ? "Aceptás o rechazás cada inscripción por el link público antes de que quede cargada."
+                : "Las inscripciones por el link público se cargan directo, sin que las revises."}
+            </p>
           </SectionCard>
 
           {/* ── Configuración adicional ──────────────────────────── */}

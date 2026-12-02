@@ -7,13 +7,14 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage
 import { auth, db, storage } from "@/lib/firebase";
 import { useRouter, useParams } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
+import { buildLeagueShareMessage } from "@/lib/leagueShareMessage";
 import {
   Users, UserPlus, User as UserIcon, Trash2, ArrowLeftRight,
   X, Save, RefreshCw, Eye, Archive, Shield,
   MapPin, Clock, ChevronLeft, ChevronDown, Trophy,
   Contact, CalendarDays, Wallet, Check, MoreVertical,
   MessageSquare, Smartphone, Banknote, Search, Plus, AlertCircle, SlidersHorizontal,
-  FileText, Bold, Building2,
+  FileText, Bold, Building2, Link2,
 } from "lucide-react";
 
 // ── Reglas de la liga ────────────────────────────────────────────────────────
@@ -61,6 +62,7 @@ function normalizePlayerEntry(p: any): any {
     nombre: p.nombre ?? "Jugador",
     apellido: p.apellido ?? "",
     telefono: p.telefono ?? p.celular ?? p.whatsapp ?? "",
+    email: p.email ?? "",
     categoria: p.categoria ?? "",
     sexo: p.sexo ?? "",
     ciudad: p.ciudad ?? "",
@@ -69,6 +71,7 @@ function normalizePlayerEntry(p: any): any {
     ladoJuego: p.ladoJuego ?? "ambos",
     ladoPreferido: p.ladoPreferido ?? "Ambos lados",
     pairNumber: p.pairNumber ?? 0,
+    registrationSource: p.registrationSource ?? "",
   };
 }
 
@@ -113,6 +116,11 @@ function PlayerSlotRow({ player, onView, onDelete, onSwap, isSwapActive, showSid
         </div>
       </div>
       <div className="flex flex-wrap gap-1 mt-1.5">
+        {player.registrationSource === "public_link" && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EBF2FF] border border-[#A8C6F0] text-[#4A78C0]">
+            <Link2 size={9} /> Vía link
+          </span>
+        )}
         {showSide && player.ladoJuego && player.ladoJuego !== "ambos" && (
           <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EDF7F2] border border-[#C9E5D8] text-[#086847]">
             {player.ladoJuego === "drive" ? "Drive" : "Reves"}
@@ -1079,6 +1087,7 @@ export default function LigaDetailPage() {
   const [liga, setLiga]   = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab]     = useState<Tab>("jugadores");
+  const [linkSettingsSaving, setLinkSettingsSaving] = useState(false);
   const [resultModal, setResultModal] = useState<{ri:number;mi:number}|null>(null);
   const [comprobanteUrl, setComprobanteUrl] = useState<string|null>(null);
   const [savingPayment, setSavingPayment] = useState<string|null>(null);
@@ -1653,8 +1662,10 @@ export default function LigaDetailPage() {
         id:linked?`registered-${linked}`:`guest-${Date.now()+newPlayers.length}`,
         type:linked?"registered":"guest",linkedUserId:linked,
         nombre:src?.nombre??"",apellido:src?.apellido??"",
+        telefono:src?.telefono??"",email:src?.email??"",
         foto:src?.foto??"",categoria:src?.categoria??"",sexo:src?.sexo??"",ciudad:src?.ciudad??"",
         pairNumber:liga?.teamType==="pair"?nextPairNum:0,ladoJuego:"ambos",ladoPreferido:"Ambos lados",
+        registrationSource:req.registrationSource??"",
       }));
     };
     addP(req.requester);
@@ -1669,6 +1680,32 @@ export default function LigaDetailPage() {
     await updateDoc(doc(db,"leagueRegistrationRequests",reqId),{status:"rejected"});
     setRegistrationRequests(prev=>prev.map((r:any)=>r.id===reqId?{...r,status:"rejected"}:r));
     showToast("Solicitud rechazada.");
+  }
+
+  const publicLinkConfig = liga?.publicLinkConfig ?? { registrationEnabled: false, manualApproval: true, followEnabled: true };
+  const leagueRegistrationUrl = liga?.id ? `https://www.padelnexo.com.ar/inscripcion-liga/${liga.id}` : "";
+
+  async function handleTogglePublicLinkSetting(key: "registrationEnabled" | "manualApproval" | "followEnabled") {
+    if (!liga || linkSettingsSaving) return;
+    const nextConfig = { ...publicLinkConfig, [key]: !publicLinkConfig[key] };
+    try {
+      setLinkSettingsSaving(true);
+      await updateDoc(doc(db,"leagues",ligaId), { publicLinkConfig: nextConfig, updatedAt: serverTimestamp() });
+      setLiga((current:any) => ({ ...current, publicLinkConfig: nextConfig }));
+    } catch {
+      showToast("No pudimos guardar el cambio.", false);
+    } finally {
+      setLinkSettingsSaving(false);
+    }
+  }
+
+  async function handleCopyLeagueLink() {
+    try {
+      await navigator.clipboard.writeText(buildLeagueShareMessage(liga, leagueRegistrationUrl));
+      showToast("Mensaje copiado. Compartilo con los jugadores.");
+    } catch {
+      showToast("No pudimos copiar el link.", false);
+    }
   }
 
   if(loading) return (
@@ -2004,6 +2041,56 @@ export default function LigaDetailPage() {
                     )}
                   </div>
 
+                  {/* Link de la liga */}
+                  <div className="bg-white border border-[#CFE7DC] rounded-2xl p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-black text-[#173A2E]">Link de la liga</span>
+                      <button
+                        onClick={handleCopyLeagueLink}
+                        className="flex items-center gap-1.5 px-3 py-2 bg-[#F0F7F4] border border-[#CFE7DC] text-[#086847] text-xs font-black rounded-xl transition-colors hover:bg-[#E5F2EB]"
+                      >
+                        <Link2 size={13} /> Copiar link de inscripción
+                      </button>
+                    </div>
+
+                    {[
+                      {
+                        key: "registrationEnabled" as const,
+                        label: "Inscripción por link",
+                        help: "Los jugadores pueden anotarse desde el link, sin descargar la app.",
+                      },
+                      // "Seguir la liga desde el link" (followEnabled) queda en el modelo
+                      // (publicLinkConfig) pero oculto hasta implementar el punto 11.
+                      {
+                        key: "manualApproval" as const,
+                        label: "Aprobar inscripciones manualmente",
+                        help: publicLinkConfig.manualApproval
+                          ? "Aceptás o rechazás cada inscripción por el link antes de que quede cargada."
+                          : "Las inscripciones por el link se cargan directo, sin que las revises.",
+                      },
+                    ].map((row) => (
+                      <div key={row.key} className="flex items-center justify-between gap-3 pt-3 border-t border-[#EDF2EF] first-of-type:border-t-0 first-of-type:pt-0">
+                        <div className="flex-1">
+                          <div className="text-xs font-black text-[#173A2E]">{row.label}</div>
+                          <div className="text-[11px] text-[#5F7D72] mt-0.5">{row.help}</div>
+                        </div>
+                        <button
+                          disabled={linkSettingsSaving}
+                          onClick={() => handleTogglePublicLinkSetting(row.key)}
+                          className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-black transition-colors ${
+                            publicLinkConfig[row.key]
+                              ? "bg-[#086847] text-white"
+                              : "bg-gray-100 text-gray-500"
+                          }`}
+                        >
+                          {row.key === "manualApproval"
+                            ? (publicLinkConfig.manualApproval ? "Sí" : "No")
+                            : (publicLinkConfig[row.key] ? "Activado" : "Desactivado")}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
                   {/* Solicitudes de inscripción */}
                   {pendingRequests.length>0 && (
                     <div className="bg-[#F2FBF4] border border-[#BFE6C8] rounded-2xl p-3">
@@ -2018,6 +2105,11 @@ export default function LigaDetailPage() {
                                 <div className="font-black text-[#173A2E] text-sm truncate">{rName}</div>
                                 {pName&&<div className="text-[11px] text-[#5F7D72] font-semibold">+ {pName}</div>}
                                 <div className="text-[11px] text-[#5F7D72]">{req.status==="awaiting_partner"?"Esperando compañero":"Pendiente"}</div>
+                                {req.registrationSource==="public_link" && (
+                                  <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-full border border-[#A8C6F0] bg-[#EBF2FF] text-[10px] font-bold text-[#4A78C0]">
+                                    <Link2 size={9} /> Inscripto vía link
+                                  </div>
+                                )}
                               </div>
                               <button onClick={()=>handleConfirmRequest(req)} className="px-2.5 py-1.5 bg-[#086847] text-white text-[11px] font-black rounded-full whitespace-nowrap">Aceptar</button>
                               <button onClick={()=>handleRejectRequest(req.id)} className="px-2.5 py-1.5 bg-[#F4F5F7] border border-[#CFE7DC] text-[#5F7D72] text-[11px] font-black rounded-full whitespace-nowrap">Rechazar</button>
