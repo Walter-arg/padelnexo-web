@@ -220,7 +220,11 @@ export default function InscripcionClient({ tournamentId }: { tournamentId: stri
             <div className="flex flex-col items-center py-10 gap-3 text-center">
               <AlertCircle size={28} style={{ color: "#B66A16" }} />
               <p className="font-black text-base" style={{ color: "#173A2E" }}>
-                {info.reason === "full" ? "Este torneo ya alcanzó el cupo máximo." : "La inscripción a este torneo no está disponible."}
+                {info.reason === "full"
+                  ? "Este torneo ya alcanzó el cupo máximo."
+                  : info.reason === "not_open_yet"
+                  ? "Las inscripciones todavía no están abiertas."
+                  : "La inscripción a este torneo no está disponible."}
               </p>
             </div>
           ) : (
