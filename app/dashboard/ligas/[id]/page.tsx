@@ -2059,11 +2059,8 @@ export default function LigaDetailPage() {
                         label: "Inscripción por link",
                         help: "Los jugadores pueden anotarse desde el link, sin descargar la app.",
                       },
-                      {
-                        key: "followEnabled" as const,
-                        label: "Seguir la liga desde el link",
-                        help: "Cualquiera con el link puede ver posiciones, fixture y resultados, sin descargar la app. No se muestran teléfonos ni emails.",
-                      },
+                      // "Seguir la liga desde el link" (followEnabled) queda en el modelo
+                      // (publicLinkConfig) pero oculto hasta implementar el punto 11.
                       {
                         key: "manualApproval" as const,
                         label: "Aprobar inscripciones manualmente",
