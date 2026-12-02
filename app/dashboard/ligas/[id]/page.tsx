@@ -13,7 +13,7 @@ import {
   MapPin, Clock, ChevronLeft, ChevronDown, Trophy,
   Contact, CalendarDays, Wallet, Check, MoreVertical,
   MessageSquare, Smartphone, Banknote, Search, Plus, AlertCircle, SlidersHorizontal,
-  FileText, Bold, Building2,
+  FileText, Bold, Building2, Link2,
 } from "lucide-react";
 
 // ── Reglas de la liga ────────────────────────────────────────────────────────
@@ -61,6 +61,7 @@ function normalizePlayerEntry(p: any): any {
     nombre: p.nombre ?? "Jugador",
     apellido: p.apellido ?? "",
     telefono: p.telefono ?? p.celular ?? p.whatsapp ?? "",
+    email: p.email ?? "",
     categoria: p.categoria ?? "",
     sexo: p.sexo ?? "",
     ciudad: p.ciudad ?? "",
@@ -69,6 +70,7 @@ function normalizePlayerEntry(p: any): any {
     ladoJuego: p.ladoJuego ?? "ambos",
     ladoPreferido: p.ladoPreferido ?? "Ambos lados",
     pairNumber: p.pairNumber ?? 0,
+    registrationSource: p.registrationSource ?? "",
   };
 }
 
@@ -113,6 +115,11 @@ function PlayerSlotRow({ player, onView, onDelete, onSwap, isSwapActive, showSid
         </div>
       </div>
       <div className="flex flex-wrap gap-1 mt-1.5">
+        {player.registrationSource === "public_link" && (
+          <span className="inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EBF2FF] border border-[#A8C6F0] text-[#4A78C0]">
+            <Link2 size={9} /> Vía link
+          </span>
+        )}
         {showSide && player.ladoJuego && player.ladoJuego !== "ambos" && (
           <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EDF7F2] border border-[#C9E5D8] text-[#086847]">
             {player.ladoJuego === "drive" ? "Drive" : "Reves"}
@@ -1653,8 +1660,10 @@ export default function LigaDetailPage() {
         id:linked?`registered-${linked}`:`guest-${Date.now()+newPlayers.length}`,
         type:linked?"registered":"guest",linkedUserId:linked,
         nombre:src?.nombre??"",apellido:src?.apellido??"",
+        telefono:src?.telefono??"",email:src?.email??"",
         foto:src?.foto??"",categoria:src?.categoria??"",sexo:src?.sexo??"",ciudad:src?.ciudad??"",
         pairNumber:liga?.teamType==="pair"?nextPairNum:0,ladoJuego:"ambos",ladoPreferido:"Ambos lados",
+        registrationSource:req.registrationSource??"",
       }));
     };
     addP(req.requester);
@@ -2018,6 +2027,11 @@ export default function LigaDetailPage() {
                                 <div className="font-black text-[#173A2E] text-sm truncate">{rName}</div>
                                 {pName&&<div className="text-[11px] text-[#5F7D72] font-semibold">+ {pName}</div>}
                                 <div className="text-[11px] text-[#5F7D72]">{req.status==="awaiting_partner"?"Esperando compañero":"Pendiente"}</div>
+                                {req.registrationSource==="public_link" && (
+                                  <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-full border border-[#A8C6F0] bg-[#EBF2FF] text-[10px] font-bold text-[#4A78C0]">
+                                    <Link2 size={9} /> Inscripto vía link
+                                  </div>
+                                )}
                               </div>
                               <button onClick={()=>handleConfirmRequest(req)} className="px-2.5 py-1.5 bg-[#086847] text-white text-[11px] font-black rounded-full whitespace-nowrap">Aceptar</button>
                               <button onClick={()=>handleRejectRequest(req.id)} className="px-2.5 py-1.5 bg-[#F4F5F7] border border-[#CFE7DC] text-[#5F7D72] text-[11px] font-black rounded-full whitespace-nowrap">Rechazar</button>
