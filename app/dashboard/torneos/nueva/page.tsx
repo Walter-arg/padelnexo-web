@@ -300,7 +300,7 @@ function TorneoNuevaInner() {
       description: "",
       rules,
       tournamentRuleSet,
-      status: "draft",
+      status: "published",
       registrationStatus: "closed",
       creationBatchId: batchId,
       venueMode,
