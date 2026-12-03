@@ -8,6 +8,7 @@ import { auth, db, storage } from "@/lib/firebase";
 import { useRouter, useParams } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import { buildLeagueShareMessage } from "@/lib/leagueShareMessage";
+import { computePendingLinkEmailsLower } from "@/lib/leaguePlayerEmailIndex";
 import {
   Users, UserPlus, User as UserIcon, Trash2, ArrowLeftRight,
   X, Save, RefreshCw, Eye, Archive, Shield,
@@ -1557,8 +1558,10 @@ export default function LigaDetailPage() {
   async function persistPlayers(nextPlayers: any[]) {
     setSavingPlayers(true);
     try {
+      const normalized = nextPlayers.map(normalizePlayerEntry);
       await updateDoc(doc(db,"leagues",ligaId),{
-        players: nextPlayers.map(normalizePlayerEntry),
+        players: normalized,
+        pendingLinkEmailsLower: computePendingLinkEmailsLower(normalized),
         updatedAt: serverTimestamp(),
       });
       setLiga((prev:any)=>({...prev,players:nextPlayers}));
