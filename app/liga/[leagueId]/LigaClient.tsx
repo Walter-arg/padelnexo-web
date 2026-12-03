@@ -56,19 +56,19 @@ function PlayerFields({
         <div>
           <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Nombre</label>
           <input value={value.nombre} onChange={(e) => onChange({ ...value, nombre: e.target.value })}
-            className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }} />
+            className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#C9DCF5" }} />
         </div>
         <div>
           <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Apellido</label>
           <input value={value.apellido} onChange={(e) => onChange({ ...value, apellido: e.target.value })}
-            className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }} />
+            className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#C9DCF5" }} />
         </div>
       </div>
       {requireCategory && (
         <div>
           <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Categoría</label>
           <select value={value.categoria} onChange={(e) => onChange({ ...value, categoria: e.target.value })}
-            className="w-full border rounded-xl px-3 py-2.5 text-sm bg-white" style={{ borderColor: "#CFE7DC" }}>
+            className="w-full border rounded-xl px-3 py-2.5 text-sm bg-white" style={{ borderColor: "#C9DCF5" }}>
             <option value="">Seleccionar categoría</option>
             {CATEGORY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
@@ -79,13 +79,13 @@ function PlayerFields({
       <div>
         <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Teléfono de contacto</label>
         <input value={value.telefono} onChange={(e) => onChange({ ...value, telefono: e.target.value })}
-          className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }}
+          className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#C9DCF5" }}
           placeholder="Ej: 11 2345-6789" />
       </div>
       <div>
         <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Email (opcional)</label>
         <input type="email" value={value.email} onChange={(e) => onChange({ ...value, email: e.target.value })}
-          className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }}
+          className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#C9DCF5" }}
           placeholder="tu@email.com" />
         <p className="text-[11px] mt-1" style={{ color: "#9BB8AE" }}>Para ver la liga en la app</p>
       </div>
@@ -104,14 +104,14 @@ function formatRoundDate(round: PublicLeagueFixtureRound): string {
 
 function RoundMatches({ round }: { round: PublicLeagueFixtureRound }) {
   return (
-    <div className="rounded-2xl border overflow-hidden mb-3" style={{ borderColor: "#CFE7DC" }}>
-      <div className="px-4 py-2.5 flex items-center gap-2" style={{ background: "#F6FBF8", borderBottom: "1px solid #CFE7DC" }}>
-        <CalendarDays size={13} style={{ color: "#086847" }} />
+    <div className="rounded-2xl border overflow-hidden mb-3" style={{ borderColor: "#C9DCF5" }}>
+      <div className="px-4 py-2.5 flex items-center gap-2" style={{ background: "#F5F9FE", borderBottom: "1px solid #C9DCF5" }}>
+        <CalendarDays size={13} style={{ color: "#1F4F9E" }} />
         <span className="text-xs font-black" style={{ color: "#173A2E" }}>
           {round.title}{formatRoundDate(round) ? ` · ${formatRoundDate(round)}` : ""}
         </span>
       </div>
-      <div className="flex flex-col divide-y" style={{ borderColor: "#F0F7F4" }}>
+      <div className="flex flex-col divide-y" style={{ borderColor: "#EEF4FC" }}>
         {round.matches.length === 0 && (
           <p className="text-xs py-4 text-center" style={{ color: "#9BB8AE" }}>Sin partidos cargados.</p>
         )}
@@ -125,12 +125,12 @@ function RoundMatches({ round }: { round: PublicLeagueFixtureRound }) {
           return (
             <div key={match.id} className="px-4 py-3 flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-bold truncate" style={{ color: played && match.result.winner === "teamA" ? "#0B8457" : "#173A2E" }}>{labelA}</p>
-                <p className="text-sm font-bold truncate" style={{ color: played && match.result.winner === "teamB" ? "#0B8457" : "#173A2E" }}>{labelB}</p>
+                <p className="text-sm font-bold truncate" style={{ color: played && match.result.winner === "teamA" ? "#2F6FCF" : "#173A2E" }}>{labelA}</p>
+                <p className="text-sm font-bold truncate" style={{ color: played && match.result.winner === "teamB" ? "#2F6FCF" : "#173A2E" }}>{labelB}</p>
               </div>
               <div className="text-right flex-shrink-0">
                 {played ? (
-                  <span className="text-xs font-black" style={{ color: "#086847" }}>{score}</span>
+                  <span className="text-xs font-black" style={{ color: "#1F4F9E" }}>{score}</span>
                 ) : match.timeSlot ? (
                   <span className="text-xs font-bold" style={{ color: "#5F7D72" }}>{match.timeSlot}</span>
                 ) : (
@@ -238,17 +238,17 @@ export default function LigaClient({ leagueId }: { leagueId: string }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "#F6FBF8" }}>
+    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "#F5F9FE" }}>
       <div className="w-full max-w-md">
         <div className="flex items-center justify-center gap-2 mb-5">
-          <Trophy size={22} style={{ color: "#0B8457" }} />
+          <Trophy size={22} style={{ color: "#2F6FCF" }} />
           <span className="font-black text-lg" style={{ color: "#173A2E" }}>PadelNexo</span>
         </div>
 
-        <div className="rounded-[22px] shadow-sm border p-6" style={{ background: "#FFFFFF", borderColor: "#CFE7DC" }}>
+        <div className="rounded-[22px] shadow-sm border p-6" style={{ background: "#FFFFFF", borderColor: "#C9DCF5" }}>
           {loading ? (
             <div className="flex flex-col items-center py-10 gap-3">
-              <Loader2 size={28} className="animate-spin" style={{ color: "#0B8457" }} />
+              <Loader2 size={28} className="animate-spin" style={{ color: "#2F6FCF" }} />
               <p className="text-sm font-semibold" style={{ color: "#5F7D72" }}>Cargando liga…</p>
             </div>
           ) : loadError || !info ? (
@@ -258,13 +258,13 @@ export default function LigaClient({ leagueId }: { leagueId: string }) {
             </div>
           ) : done ? (
             <div className="flex flex-col items-center py-10 gap-3 text-center">
-              <CheckCircle2 size={36} style={{ color: "#0B8457" }} />
+              <CheckCircle2 size={36} style={{ color: "#2F6FCF" }} />
               <p className="font-black text-base" style={{ color: "#173A2E" }}>¡Listo, tu inscripción fue enviada!</p>
               <p className="text-sm" style={{ color: "#5F7D72" }}>
                 El organizador la va a revisar y confirmar. Si tenés dudas, contactalo directamente.
               </p>
               {info.followEnabled && (
-                <p className="text-sm font-bold" style={{ color: "#086847" }}>
+                <p className="text-sm font-bold" style={{ color: "#1F4F9E" }}>
                   Guardá este link para seguir la liga.
                 </p>
               )}
@@ -295,8 +295,8 @@ export default function LigaClient({ leagueId }: { leagueId: string }) {
                     <button key={t.key} onClick={() => setTab(t.key)}
                       className="px-3 py-1.5 rounded-full text-xs font-black whitespace-nowrap"
                       style={tab === t.key
-                        ? { background: "#086847", color: "#fff" }
-                        : { background: "#F0F7F4", color: "#5F7D72" }}>
+                        ? { background: "#1F4F9E", color: "#fff" }
+                        : { background: "#EEF4FC", color: "#5F7D72" }}>
                       {t.label}
                     </button>
                   ))}
@@ -323,13 +323,13 @@ export default function LigaClient({ leagueId }: { leagueId: string }) {
                       Observaciones para el organizador (opcional)
                     </label>
                     <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
-                      className="w-full border rounded-xl px-3 py-2.5 text-sm resize-none" style={{ borderColor: "#CFE7DC" }}
+                      className="w-full border rounded-xl px-3 py-2.5 text-sm resize-none" style={{ borderColor: "#C9DCF5" }}
                       placeholder="Ej: jugamos siempre los martes" />
                   </div>
                   {submitError && <p className="text-xs font-bold" style={{ color: "#B24343" }}>{submitError}</p>}
                   <button onClick={handleSubmit} disabled={submitting}
                     className="w-full py-3 rounded-xl text-sm font-black text-white disabled:opacity-50 mt-1"
-                    style={{ background: "#0B8457" }}>
+                    style={{ background: "#2F6FCF" }}>
                     {submitting ? "Enviando…" : "Enviar inscripción"}
                   </button>
                 </div>
@@ -343,8 +343,8 @@ export default function LigaClient({ leagueId }: { leagueId: string }) {
                     const rows = standings.filter((r) => info.players?.find((p) => p.id === r.id && p.ladoJuego === lado));
                     if (rows.length === 0) return null;
                     return (
-                      <div key={lado} className="rounded-2xl overflow-hidden mb-3" style={{ border: "1px solid #CFE7DC" }}>
-                        <div className="px-4 py-2 font-black text-sm" style={{ color: "#173A2E", background: "#F6FBF8", borderBottom: "1px solid #CFE7DC" }}>
+                      <div key={lado} className="rounded-2xl overflow-hidden mb-3" style={{ border: "1px solid #C9DCF5" }}>
+                        <div className="px-4 py-2 font-black text-sm" style={{ color: "#173A2E", background: "#F5F9FE", borderBottom: "1px solid #C9DCF5" }}>
                           {lado === "drive" ? "Drive" : "Revés"}
                         </div>
                         <LeagueStandingsTable rows={rows} />
@@ -352,7 +352,7 @@ export default function LigaClient({ leagueId }: { leagueId: string }) {
                     );
                   })
                 ) : (
-                  <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid #CFE7DC" }}>
+                  <div className="rounded-2xl overflow-hidden" style={{ border: "1px solid #C9DCF5" }}>
                     <LeagueStandingsTable rows={standings} />
                   </div>
                 )
@@ -374,7 +374,7 @@ export default function LigaClient({ leagueId }: { leagueId: string }) {
                 )
               )}
 
-              <div className="mt-5 pt-4 border-t text-center" style={{ borderColor: "#F0F7F4" }}>
+              <div className="mt-5 pt-4 border-t text-center" style={{ borderColor: "#EEF4FC" }}>
                 <p className="text-xs font-semibold mb-1" style={{ color: "#9BB8AE" }}>¿No tenés la app todavía?</p>
                 <StoreBadges />
               </div>

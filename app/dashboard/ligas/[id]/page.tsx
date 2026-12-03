@@ -89,7 +89,7 @@ function PlayerSlotRow({ player, onView, onDelete, onSwap, isSwapActive, showSid
 }) {
   const isGuest = player.type === "guest";
   return (
-    <div className="bg-[#F7FBF9] border border-[#CFE7DC] rounded-xl px-3 py-2.5">
+    <div className="bg-[#F6F9FE] border border-[#C9DCF5] rounded-xl px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <button onClick={onView} className="flex items-center gap-2 flex-1 min-w-0 text-left">
           {player.foto
@@ -106,9 +106,9 @@ function PlayerSlotRow({ player, onView, onDelete, onSwap, isSwapActive, showSid
         <div className="flex items-center gap-1 flex-shrink-0">
           {onSwap && (
             <button onClick={onSwap}
-              className={`w-7 h-7 rounded-[10px] border flex items-center justify-center transition-colors ${isSwapActive ? "bg-[#086847] border-[#086847]" : "bg-[#EDF7F2] border-[#C9E5D8] hover:bg-[#C9E5D8]"}`}
+              className={`w-7 h-7 rounded-[10px] border flex items-center justify-center transition-colors ${isSwapActive ? "bg-[#1F4F9E] border-[#1F4F9E]" : "bg-[#EBF2FC] border-[#C7D9F5] hover:bg-[#C7D9F5]"}`}
               title="Reemplazar por jugador registrado">
-              <ArrowLeftRight size={12} className={isSwapActive ? "text-white" : "text-[#086847]"} />
+              <ArrowLeftRight size={12} className={isSwapActive ? "text-white" : "text-[#1F4F9E]"} />
             </button>
           )}
           <button onClick={onDelete}
@@ -125,12 +125,12 @@ function PlayerSlotRow({ player, onView, onDelete, onSwap, isSwapActive, showSid
           </span>
         )}
         {showSide && player.ladoJuego && player.ladoJuego !== "ambos" && (
-          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EDF7F2] border border-[#C9E5D8] text-[#086847]">
+          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EBF2FC] border border-[#C7D9F5] text-[#1F4F9E]">
             {player.ladoJuego === "drive" ? "Drive" : "Reves"}
           </span>
         )}
         {player.categoria && (
-          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EDF7F2] border border-[#C9E5D8] text-[#086847]">
+          <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#EBF2FC] border border-[#C7D9F5] text-[#1F4F9E]">
             {player.categoria}
           </span>
         )}
@@ -141,7 +141,7 @@ function PlayerSlotRow({ player, onView, onDelete, onSwap, isSwapActive, showSid
         )}
       </div>
       {isSwapActive && (
-        <p className="text-[11px] text-[#086847] font-bold mt-1.5 leading-tight">
+        <p className="text-[11px] text-[#1F4F9E] font-bold mt-1.5 leading-tight">
           Seleccioná arriba un jugador registrado para reemplazar este nombre manual.
         </p>
       )}
@@ -280,8 +280,8 @@ function fxRoundStatus(round: any): RoundStatus {
   return "pending";
 }
 const FX_STATUS: Record<RoundStatus, { dot: string; text: string; label: string; hBg: string }> = {
-  played:       { dot: "bg-[#3A9A82]", text: "text-[#24725E]", label: "JUGADA",      hBg: "bg-[#CDE9E3]" },
-  pending:      { dot: "bg-[#7D8987]", text: "text-[#596563]", label: "PENDIENTE",   hBg: "bg-[#CDE9E3]" },
+  played:       { dot: "bg-[#3E7FBF]", text: "text-[#25568F]", label: "JUGADA",      hBg: "bg-[#CCDFF5]" },
+  pending:      { dot: "bg-[#7D8987]", text: "text-[#596563]", label: "PENDIENTE",   hBg: "bg-[#CCDFF5]" },
   suspended:    { dot: "bg-[#C76464]", text: "text-[#994646]", label: "SUSPENDIDA",  hBg: "bg-[#FFE8E8]" },
   reprogrammed: { dot: "bg-[#D68A2D]", text: "text-[#9A601C]", label: "REPROGRAMADA",hBg: "bg-[#FFF3E3]" },
 };
@@ -310,7 +310,7 @@ async function sendSystemMsg(db: any, recipientId: string, recipientName: string
 function fxRepDotColor(match: any): string | null {
   const entries = Object.values(match.replacements ?? {});
   if (!entries.length) return null;
-  return entries.some((e: any) => e?.replacement) ? "#2A9A6B" : "#E88319";
+  return entries.some((e: any) => e?.replacement) ? "#2E6FBE" : "#E88319";
 }
 
 // ── FixtureResultModal ─────────────────────────────────────────────────────
@@ -343,16 +343,16 @@ function FixtureResultModal({ match, matchFormat, onClose, onSave }: { match: an
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="text-center mb-4">
-          <div className="text-[18px] font-black text-[#086847]">Resultado</div>
+          <div className="text-[18px] font-black text-[#1F4F9E]">Resultado</div>
           <div className="text-[11px] text-[#5F7D72] mt-0.5">Seleccioná ganador y cargá los sets.</div>
         </div>
         <div className="flex flex-col gap-2 mb-4">
           {[{v:"teamA",l:aLabel},{v:"teamB",l:bLabel}].map(opt=>(
             <button key={opt.v} onClick={()=>setWinner(opt.v)}
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-[14px] border text-sm font-black text-left transition-all ${winner===opt.v?"bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]":"bg-[#F7FAF8] border-[#CFE7DC] text-[#086847] hover:border-[#89D9C4]"}`}>
-              <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${winner===opt.v?"bg-[#0B8457] border-[#0B8457]":"border-[#CFE7DC]"}`}/>
+              className={`flex items-center gap-3 px-4 py-2.5 rounded-[14px] border text-sm font-black text-left transition-all ${winner===opt.v?"bg-[#DCEAFB] border-[#8FB8E8] text-[#1A4A8C]":"bg-[#F6F9FE] border-[#C9DCF5] text-[#1F4F9E] hover:border-[#8FB8E8]"}`}>
+              <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${winner===opt.v?"bg-[#2F6FCF] border-[#2F6FCF]":"border-[#C9DCF5]"}`}/>
               {opt.l}
-              {winner===opt.v&&<span className="ml-auto text-[9px] font-black text-[#176B5B]">GANADOR</span>}
+              {winner===opt.v&&<span className="ml-auto text-[9px] font-black text-[#1A4A8C]">GANADOR</span>}
             </button>
           ))}
         </div>
@@ -361,7 +361,7 @@ function FixtureResultModal({ match, matchFormat, onClose, onSave }: { match: an
             <div className="text-[10px] font-black text-[#5F7D72] uppercase tracking-wide mb-2 text-center">Sets</div>
             {Array.from({length:maxSets}).map((_,i)=>(
               <div key={i} className="flex items-center gap-2 mb-2 justify-center">
-                <span className="text-[11px] font-black text-[#086847] w-24 text-right">{i===2?"3er set (opc.)": `Set ${i+1}`}</span>
+                <span className="text-[11px] font-black text-[#1F4F9E] w-24 text-right">{i===2?"3er set (opc.)": `Set ${i+1}`}</span>
                 <input
                   ref={el => { inputRefs.current[i][0] = el }}
                   value={sets[i]?.own??""}
@@ -371,7 +371,7 @@ function FixtureResultModal({ match, matchFormat, onClose, onSave }: { match: an
                     setSets(p => p.map((s,j) => j===i ? {...s,own:v} : s));
                     if (prev === "" && v.length >= 1) advance(i, "own");
                   }}
-                  className="w-11 h-10 text-center border border-[#CFE7DC] rounded-xl text-[16px] font-black text-[#173A2E] focus:outline-none focus:border-[#0B8457] bg-[#F7FAF8]"
+                  className="w-11 h-10 text-center border border-[#C9DCF5] rounded-xl text-[16px] font-black text-[#173A2E] focus:outline-none focus:border-[#2F6FCF] bg-[#F6F9FE]"
                   placeholder="0" inputMode="numeric"
                 />
                 <span className="text-[#5F7D72] font-black text-[13px]">/</span>
@@ -384,7 +384,7 @@ function FixtureResultModal({ match, matchFormat, onClose, onSave }: { match: an
                     setSets(p => p.map((s,j) => j===i ? {...s,rival:v} : s));
                     if (prev === "" && v.length >= 1) advance(i, "rival");
                   }}
-                  className="w-11 h-10 text-center border border-[#CFE7DC] rounded-xl text-[16px] font-black text-[#173A2E] focus:outline-none focus:border-[#0B8457] bg-[#F7FAF8]"
+                  className="w-11 h-10 text-center border border-[#C9DCF5] rounded-xl text-[16px] font-black text-[#173A2E] focus:outline-none focus:border-[#2F6FCF] bg-[#F6F9FE]"
                   placeholder="0" inputMode="numeric"
                 />
               </div>
@@ -392,8 +392,8 @@ function FixtureResultModal({ match, matchFormat, onClose, onSave }: { match: an
           </div>
         )}
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
-          <button onClick={handleSave} disabled={!winner} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black disabled:opacity-40 flex items-center justify-center gap-2">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
+          <button onClick={handleSave} disabled={!winner} className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black disabled:opacity-40 flex items-center justify-center gap-2">
             <Save size={14}/>Guardar
           </button>
         </div>
@@ -422,17 +422,17 @@ function FixtureSuspensionModal({ round, onClose, onApply }: { round: any; onClo
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-black text-[#086847]">Fecha {round.number}</h3>
+          <h3 className="font-black text-[#1F4F9E]">Fecha {round.number}</h3>
           <button onClick={onClose}><X size={16} className="text-[#5F7D72]"/></button>
         </div>
         <div className="flex flex-col gap-2">
           <button onClick={()=>setStep(1)} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#FFF3E3] border border-[#E8C58E] text-sm font-black text-[#8A5A2B] text-left">
             <AlertCircle size={15} className="text-[#D68A2D] flex-shrink-0"/>Suspender esta fecha
           </button>
-          {isSuspended&&<button onClick={()=>onApply({remove:true})} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#086847] text-left">
+          {isSuspended&&<button onClick={()=>onApply({remove:true})} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#1F4F9E] text-left">
             <Check size={15} className="flex-shrink-0"/>Quitar suspensión
           </button>}
-          <button onClick={onClose} className="px-4 py-3 rounded-xl bg-[#F7FAF8] border border-[#CFE7DC] text-sm font-bold text-[#5F7D72] text-center">Cancelar</button>
+          <button onClick={onClose} className="px-4 py-3 rounded-xl bg-[#F6F9FE] border border-[#C9DCF5] text-sm font-bold text-[#5F7D72] text-center">Cancelar</button>
         </div>
       </div>
     </div>
@@ -441,24 +441,24 @@ function FixtureSuspensionModal({ round, onClose, onApply }: { round: any; onClo
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
         <div className="flex items-center justify-between mb-1">
-          <h3 className="font-black text-[#086847] text-base">{stepLabels[step]}</h3>
+          <h3 className="font-black text-[#1F4F9E] text-base">{stepLabels[step]}</h3>
           <button onClick={onClose}><X size={16} className="text-[#5F7D72]"/></button>
         </div>
         <p className="text-xs text-[#5F7D72] mb-4">Paso {step} de 3</p>
         <div className="flex flex-col gap-2 mb-5">
           {allOpts[step].map((opt:any)=>(
             <button key={opt.v} onClick={()=>stepSetter(opt.v)}
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-black text-left ${stepVal===opt.v?"bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]":"bg-[#F7FAF8] border-[#CFE7DC] text-[#086847]"}`}>
-              <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${stepVal===opt.v?"bg-[#0B8457] border-[#0B8457]":"border-[#CFE7DC]"}`}/>
+              className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-black text-left ${stepVal===opt.v?"bg-[#DCEAFB] border-[#8FB8E8] text-[#1A4A8C]":"bg-[#F6F9FE] border-[#C9DCF5] text-[#1F4F9E]"}`}>
+              <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${stepVal===opt.v?"bg-[#2F6FCF] border-[#2F6FCF]":"border-[#C9DCF5]"}`}/>
               {opt.l}
             </button>
           ))}
         </div>
         <div className="flex gap-3">
-          <button onClick={()=>setStep(s=>s-1)} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Atrás</button>
+          <button onClick={()=>setStep(s=>s-1)} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Atrás</button>
           {step===3
-            ?<button onClick={()=>onApply({scope,mode,reason})} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black">Confirmar</button>
-            :<button onClick={()=>setStep(s=>s+1)} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black">Siguiente →</button>
+            ?<button onClick={()=>onApply({scope,mode,reason})} className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black">Confirmar</button>
+            :<button onClick={()=>setStep(s=>s+1)} className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black">Siguiente →</button>
           }
         </div>
       </div>
@@ -499,7 +499,7 @@ function FixtureReplacementModal({ match, allPlayers, onClose, onSave }: { match
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-t-[28px] sm:rounded-[22px] pt-5 pb-6 px-5 w-full max-w-md shadow-2xl max-h-[85vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-black text-[#086847] text-base">Reemplazos</h3>
+          <h3 className="font-black text-[#1F4F9E] text-base">Reemplazos</h3>
           <button onClick={onClose}><X size={16} className="text-[#5F7D72]"/></button>
         </div>
         {matchPlayers.map((player:any,idx:number)=>{
@@ -508,19 +508,19 @@ function FixtureReplacementModal({ match, allPlayers, onClose, onSave }: { match
           const isPending = entry?.requested && !entry?.replacement;
           const isAssigned = entry?.requested && entry?.replacement;
           return (
-            <div key={idx} className="mb-2.5 bg-[#F7FAF8] border border-[#CFE7DC] rounded-xl px-3 py-2">
+            <div key={idx} className="mb-2.5 bg-[#F6F9FE] border border-[#C9DCF5] rounded-xl px-3 py-2">
               <div className="flex items-center justify-between gap-2 mb-1">
                 <div>
                   <div className="text-sm font-black text-[#173A2E]">{player.nombre} {player.apellido??""}</div>
                   <div className="text-[10px] text-[#5F7D72]">{player.teamKey==="teamA"?match.teamA?.label:match.teamB?.label}</div>
                 </div>
                 {isPending&&<span className="text-[9px] font-black text-[#D47713]">PENDIENTE</span>}
-                {isAssigned&&<span className="text-[9px] font-black text-[#24725E]">ASIGNADO</span>}
+                {isAssigned&&<span className="text-[9px] font-black text-[#25568F]">ASIGNADO</span>}
               </div>
-              {isAssigned&&<div className="text-[11px] text-[#5F7D72] mb-1">Reemplazante: <span className="font-black text-[#247653]">{entry.replacement.nombre} {entry.replacement.apellido??""}</span></div>}
+              {isAssigned&&<div className="text-[11px] text-[#5F7D72] mb-1">Reemplazante: <span className="font-black text-[#255A96]">{entry.replacement.nombre} {entry.replacement.apellido??""}</span></div>}
               <div className="flex gap-1.5">
                 {!entry&&<button onClick={()=>setDraft(d=>({...d,[key]:{requested:true,titular:{id:player.id,nombre:player.nombre,apellido:player.apellido},replacement:null,requestedAtMillis:Date.now()}}))} className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-[#FFF3E3] border border-[#E8C58E] text-[#8A5A2B]">Solicitar</button>}
-                {isPending&&<button onClick={()=>{setPendingKey(key);setQuery("");setFilterOpen(false);setFilterCat("");setFilterGenero("");}} className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-[#DDF6EF] border border-[#89D9C4] text-[#176B5B]">Asignar</button>}
+                {isPending&&<button onClick={()=>{setPendingKey(key);setQuery("");setFilterOpen(false);setFilterCat("");setFilterGenero("");}} className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-[#DCEAFB] border border-[#8FB8E8] text-[#1A4A8C]">Asignar</button>}
                 {entry&&<button onClick={()=>setDraft(d=>{const n={...d};delete n[key];return n;})} className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-[#FFF1F1] border border-[#F2C4C4] text-[#D64545]">Cancelar</button>}
               </div>
             </div>
@@ -528,25 +528,25 @@ function FixtureReplacementModal({ match, allPlayers, onClose, onSave }: { match
         })}
         {pendingKey&&(
           <div ref={searchRef} className="mt-3">
-            <div className="flex items-center gap-2 bg-[#EDF7F2] border border-[#89D9C4] rounded-xl px-3 py-2 mb-2">
-              <span className="text-[11px] font-black text-[#086847]">↓ Seleccioná al reemplazante en la lista de abajo</span>
+            <div className="flex items-center gap-2 bg-[#EBF2FC] border border-[#8FB8E8] rounded-xl px-3 py-2 mb-2">
+              <span className="text-[11px] font-black text-[#1F4F9E]">↓ Seleccioná al reemplazante en la lista de abajo</span>
             </div>
-            <div className="flex items-center gap-2 bg-[#F7FAF8] border border-[#CFE7DC] rounded-xl px-3 py-2 mb-1">
+            <div className="flex items-center gap-2 bg-[#F6F9FE] border border-[#C9DCF5] rounded-xl px-3 py-2 mb-1">
               <Search size={13} className="text-[#5F7D72] flex-shrink-0"/>
               <input value={query} onChange={e=>setQuery(e.target.value)} className="flex-1 text-sm bg-transparent outline-none text-[#173A2E] placeholder-[#5F7D72]" placeholder="Buscar por nombre..." autoFocus/>
-              <button onClick={()=>setFilterOpen(f=>!f)} className={`p-1 rounded-lg transition-colors ${hasActiveFilter||filterOpen?"bg-[#0B8457] text-white":"text-[#5F7D72] hover:text-[#0B8457]"}`}>
+              <button onClick={()=>setFilterOpen(f=>!f)} className={`p-1 rounded-lg transition-colors ${hasActiveFilter||filterOpen?"bg-[#2F6FCF] text-white":"text-[#5F7D72] hover:text-[#2F6FCF]"}`}>
                 <SlidersHorizontal size={13}/>
               </button>
             </div>
             {filterOpen&&(
-              <div className="bg-[#F7FAF8] border border-[#CFE7DC] rounded-xl px-3 py-2.5 mb-2 flex flex-col gap-2.5">
+              <div className="bg-[#F6F9FE] border border-[#C9DCF5] rounded-xl px-3 py-2.5 mb-2 flex flex-col gap-2.5">
                 {categories.length>0&&(
                   <div>
                     <span className="text-[10px] font-black text-[#5F7D72] uppercase tracking-wide">Categoría</span>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      <button onClick={()=>setFilterCat("")} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${!filterCat?"bg-[#0B8457] text-white border-[#0B8457]":"bg-white text-[#5F7D72] border-[#CFE7DC] hover:border-[#89D9C4]"}`}>Todas</button>
+                      <button onClick={()=>setFilterCat("")} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${!filterCat?"bg-[#2F6FCF] text-white border-[#2F6FCF]":"bg-white text-[#5F7D72] border-[#C9DCF5] hover:border-[#8FB8E8]"}`}>Todas</button>
                       {categories.map(cat=>(
-                        <button key={cat} onClick={()=>setFilterCat(f=>f===cat?"":cat)} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${filterCat===cat?"bg-[#0B8457] text-white border-[#0B8457]":"bg-white text-[#5F7D72] border-[#CFE7DC] hover:border-[#89D9C4]"}`}>{cat}</button>
+                        <button key={cat} onClick={()=>setFilterCat(f=>f===cat?"":cat)} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${filterCat===cat?"bg-[#2F6FCF] text-white border-[#2F6FCF]":"bg-white text-[#5F7D72] border-[#C9DCF5] hover:border-[#8FB8E8]"}`}>{cat}</button>
                       ))}
                     </div>
                   </div>
@@ -555,9 +555,9 @@ function FixtureReplacementModal({ match, allPlayers, onClose, onSave }: { match
                   <div>
                     <span className="text-[10px] font-black text-[#5F7D72] uppercase tracking-wide">Género</span>
                     <div className="flex flex-wrap gap-1 mt-1">
-                      <button onClick={()=>setFilterGenero("")} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${!filterGenero?"bg-[#0B8457] text-white border-[#0B8457]":"bg-white text-[#5F7D72] border-[#CFE7DC] hover:border-[#89D9C4]"}`}>Todos</button>
+                      <button onClick={()=>setFilterGenero("")} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${!filterGenero?"bg-[#2F6FCF] text-white border-[#2F6FCF]":"bg-white text-[#5F7D72] border-[#C9DCF5] hover:border-[#8FB8E8]"}`}>Todos</button>
                       {generos.map(g=>(
-                        <button key={g} onClick={()=>setFilterGenero(f=>f===g?"":g)} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${filterGenero===g?"bg-[#0B8457] text-white border-[#0B8457]":"bg-white text-[#5F7D72] border-[#CFE7DC] hover:border-[#89D9C4]"}`}>{g}</button>
+                        <button key={g} onClick={()=>setFilterGenero(f=>f===g?"":g)} className={`text-[10px] px-2.5 py-0.5 rounded-full font-black border transition-colors ${filterGenero===g?"bg-[#2F6FCF] text-white border-[#2F6FCF]":"bg-white text-[#5F7D72] border-[#C9DCF5] hover:border-[#8FB8E8]"}`}>{g}</button>
                       ))}
                     </div>
                   </div>
@@ -570,7 +570,7 @@ function FixtureReplacementModal({ match, allPlayers, onClose, onSave }: { match
                   const titEntry = matchPlayers.find((p:any)=>fxRepKey(p.teamKey,p)===pendingKey);
                   setDraft(d=>({...d,[pendingKey]:{...(d[pendingKey]??{}),requested:true,titular:titEntry?{id:titEntry.id,nombre:titEntry.nombre,apellido:titEntry.apellido}:{},replacement:{id:rp.id,linkedUserId:rp.linkedUserId??rp.id,nombre:rp.nombre,apellido:rp.apellido}}}));
                   setPendingKey(null); setQuery("");
-                }} className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#CFE7DC] text-left hover:bg-[#DDF6EF] hover:border-[#89D9C4] transition-colors">
+                }} className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#C9DCF5] text-left hover:bg-[#DCEAFB] hover:border-[#8FB8E8] transition-colors">
                   {(rp.foto||rp.avatarUrl||rp.fotoURL||rp.photoURL)
                     ?<img src={rp.foto||rp.avatarUrl||rp.fotoURL||rp.photoURL} className="w-6 h-6 rounded-full object-cover flex-shrink-0" alt=""/>
                     :<div className="w-6 h-6 rounded-full bg-[#E5E7EB] flex items-center justify-center flex-shrink-0 text-[10px] font-black text-[#9CA3AF]">{(rp.nombre??"?")[0]}</div>
@@ -586,8 +586,8 @@ function FixtureReplacementModal({ match, allPlayers, onClose, onSave }: { match
           </div>
         )}
         <div className="flex gap-3 mt-4">
-          <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
-          <button onClick={()=>onSave(draft)} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black flex items-center justify-center gap-2"><Save size={14}/>Guardar</button>
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
+          <button onClick={()=>onSave(draft)} className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black flex items-center justify-center gap-2"><Save size={14}/>Guardar</button>
         </div>
       </div>
     </div>
@@ -604,17 +604,17 @@ function FixtureGenerateModal({ league, onClose, onGenerate }: { league: any; on
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-black text-[#086847] text-lg">Generar fixture</h3>
+          <h3 className="font-black text-[#1F4F9E] text-lg">Generar fixture</h3>
           <button onClick={onClose}><X size={16} className="text-[#5F7D72]"/></button>
         </div>
         {!validation.valid&&<div className="bg-[#FFF1F1] border border-[#F2CACA] rounded-xl px-4 py-3 mb-4 text-sm text-[#8C2D2D] font-semibold">{validation.message}</div>}
         {err&&<div className="bg-[#FFF1F1] border border-[#F2CACA] rounded-xl px-4 py-3 mb-4 text-sm text-[#8C2D2D] font-semibold">{err}</div>}
-        {validation.valid&&<div className="bg-[#EEF9F1] border border-[#CFE7DC] rounded-xl px-4 py-3 mb-4 text-sm text-[#086847] font-semibold">
+        {validation.valid&&<div className="bg-[#ECF3FC] border border-[#C9DCF5] rounded-xl px-4 py-3 mb-4 text-sm text-[#1F4F9E] font-semibold">
           Se generarán <strong>{league?.fixtureConfig?.roundsCount??6}</strong> fechas · {league?.teamType!=="individual"?"Round Robin (parejas)":league?.individualSideMode==="libre"?"Individual (posición libre)":"Individual (Drive/Reves)"}
         </div>}
         <div className="flex gap-3">
-          <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
-          <button onClick={go} disabled={!validation.valid||busy} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black disabled:opacity-40 flex items-center justify-center gap-2">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
+          <button onClick={go} disabled={!validation.valid||busy} className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black disabled:opacity-40 flex items-center justify-center gap-2">
             {busy?<RefreshCw size={14} className="animate-spin"/>:<Trophy size={14}/>}{busy?"Generando...":"Generar"}
           </button>
         </div>
@@ -639,11 +639,11 @@ function FxMatchRow({ match, canEdit, dayLabel, onResultClick, onActionsClick, o
             const isPend = entry?.requested && !entry?.replacement; const isAsgn = entry?.requested && entry?.replacement;
             return (
               <div key={pi} className="flex flex-col">
-                <span className={`text-[12px] font-black leading-snug ${isPend?"text-[#A85B0E]":isAsgn?"text-[#5F7D72] line-through":isWinner?"text-[#176B5B]":"text-[#173A2E]"}`}>
-                  {isPend&&<span className="text-[#D47713] mr-0.5">⇄</span>}{isAsgn&&<span className="text-[#247653] mr-0.5">⇄</span>}
+                <span className={`text-[12px] font-black leading-snug ${isPend?"text-[#A85B0E]":isAsgn?"text-[#5F7D72] line-through":isWinner?"text-[#1A4A8C]":"text-[#173A2E]"}`}>
+                  {isPend&&<span className="text-[#D47713] mr-0.5">⇄</span>}{isAsgn&&<span className="text-[#255A96] mr-0.5">⇄</span>}
                   {p.nombre} {p.apellido??""}
                 </span>
-                {isAsgn&&<span className="text-[10px] font-black text-[#247653] leading-tight">▸ {entry.replacement.nombre} {entry.replacement.apellido??""}</span>}
+                {isAsgn&&<span className="text-[10px] font-black text-[#255A96] leading-tight">▸ {entry.replacement.nombre} {entry.replacement.apellido??""}</span>}
               </div>
             );
           })}
@@ -652,48 +652,48 @@ function FxMatchRow({ match, canEdit, dayLabel, onResultClick, onActionsClick, o
     );
   }
   return (
-    <div className="grid items-center px-3 py-2 min-h-[68px] border-b-2 border-[#BCD8D4] last:border-0" style={{gridTemplateColumns:"1fr 3fr 0.7fr 0.7fr 0.8fr"}}>
+    <div className="grid items-center px-3 py-2 min-h-[68px] border-b-2 border-[#BDD3F0] last:border-0" style={{gridTemplateColumns:"1fr 3fr 0.7fr 0.7fr 0.8fr"}}>
       <div className="flex items-center justify-center pr-1">
         {hasRes ? (
           <button onClick={canEdit ? onResultClick : undefined}
-            className={`text-[12px] font-black text-center leading-tight ${canEdit ? "text-[#176B5B] underline hover:text-[#0B8457] transition-colors" : "text-[#173A2E]"}`}>
+            className={`text-[12px] font-black text-center leading-tight ${canEdit ? "text-[#1A4A8C] underline hover:text-[#2F6FCF] transition-colors" : "text-[#173A2E]"}`}>
             {isWO ? "WO" : res.score || "✓"}
           </button>
         ) : canEdit ? (
           <button onClick={onResultClick}
-            className="flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#0B8457] hover:bg-[#086847] transition-colors">
+            className="flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg bg-[#2F6FCF] hover:bg-[#1F4F9E] transition-colors">
             <span className="text-[10px] font-black text-white leading-none text-center">Ingresar</span>
             <span className="text-[10px] font-black text-white leading-none text-center">Resultados</span>
           </button>
         ) : (
-          <span className="text-[11px] text-[#CFE7DC] font-black">—</span>
+          <span className="text-[11px] text-[#C9DCF5] font-black">—</span>
         )}
       </div>
       <div className="flex items-center justify-center gap-2 px-2">
         <div className="flex-1">{renderTeam(match.teamA,"teamA")}</div>
-        <div className="text-[9px] font-black text-[#9FCFC3] leading-none tracking-widest shrink-0">VS</div>
+        <div className="text-[9px] font-black text-[#A6C4EB] leading-none tracking-widest shrink-0">VS</div>
         <div className="flex-1">{renderTeam(match.teamB,"teamB")}</div>
       </div>
       <div className="text-center">
         {canEdit&&onScheduleClick ? (
-          <button onClick={onScheduleClick} className="text-[11px] font-black text-[#176B5B] underline hover:text-[#0B8457] transition-colors">
+          <button onClick={onScheduleClick} className="text-[11px] font-black text-[#1A4A8C] underline hover:text-[#2F6FCF] transition-colors">
             {dayLabel || "Sin día"}
           </button>
         ) : (
-          <span className={`text-[11px] font-black ${canEdit?"text-[#176B5B]":"text-[#173A2E]"}`}>{dayLabel || "Sin día"}</span>
+          <span className={`text-[11px] font-black ${canEdit?"text-[#1A4A8C]":"text-[#173A2E]"}`}>{dayLabel || "Sin día"}</span>
         )}
       </div>
       <div className="text-center">
         {canEdit&&onScheduleClick ? (
-          <button onClick={onScheduleClick} className="text-[11px] font-black text-[#176B5B] underline hover:text-[#0B8457] transition-colors">
+          <button onClick={onScheduleClick} className="text-[11px] font-black text-[#1A4A8C] underline hover:text-[#2F6FCF] transition-colors">
             {match.timeSlot || "--:--"}
           </button>
         ) : (
-          <span className={`text-[11px] font-black ${canEdit?"text-[#176B5B]":"text-[#173A2E]"}`}>{match.timeSlot??""}</span>
+          <span className={`text-[11px] font-black ${canEdit?"text-[#1A4A8C]":"text-[#173A2E]"}`}>{match.timeSlot??""}</span>
         )}
       </div>
       <div className="flex items-center justify-center relative">
-        {canEdit&&<button onClick={onActionsClick} className="w-7 h-7 bg-[#EDF7F2] border border-[#C9E5D8] rounded-[8px] flex items-center justify-center hover:bg-[#DDF6EF] transition-colors"><MoreVertical size={14} className="text-[#086847]"/></button>}
+        {canEdit&&<button onClick={onActionsClick} className="w-7 h-7 bg-[#EBF2FC] border border-[#C7D9F5] rounded-[8px] flex items-center justify-center hover:bg-[#DCEAFB] transition-colors"><MoreVertical size={14} className="text-[#1F4F9E]"/></button>}
         {dotColor&&<div className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white" style={{background:dotColor}}/>}
       </div>
     </div>
@@ -704,18 +704,18 @@ function FxMatchRow({ match, canEdit, dayLabel, onResultClick, onActionsClick, o
 function FxRoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspensionClick, onScheduleClick }: { round: any; canEdit: boolean; onResultClick: (id:string)=>void; onActionsClick: (id:string)=>void; onSuspensionClick: ()=>void; onScheduleClick: (roundId:string, matchId:string)=>void }) {
   const status = fxRoundStatus(round); const st = FX_STATUS[status];
   return (
-    <div className="rounded-xl overflow-hidden border border-[#BCD8D4]">
-      <div className={`px-4 py-2 flex items-center justify-between border-b border-[#9FCFC3] ${st.hBg}`} style={{minHeight:38}}>
-        <span className="text-[14px] font-black text-[#1E5F57] uppercase tracking-[.06em]">{round.title??`Fecha ${round.number}`}</span>
+    <div className="rounded-xl overflow-hidden border border-[#BDD3F0]">
+      <div className={`px-4 py-2 flex items-center justify-between border-b border-[#A6C4EB] ${st.hBg}`} style={{minHeight:38}}>
+        <span className="text-[14px] font-black text-[#204A80] uppercase tracking-[.06em]">{round.title??`Fecha ${round.number}`}</span>
         <div className="flex items-center gap-2">
           <div className={`w-2 h-2 rounded-full ${st.dot}`}/>
           <span className={`text-[11px] font-black ${st.text}`}>{st.label}</span>
-          {canEdit&&<button onClick={onSuspensionClick} className="ml-1 w-6 h-6 rounded-lg bg-white/50 flex items-center justify-center hover:bg-white/80 transition-colors"><MoreVertical size={12} className="text-[#1E5F57]"/></button>}
+          {canEdit&&<button onClick={onSuspensionClick} className="ml-1 w-6 h-6 rounded-lg bg-white/50 flex items-center justify-center hover:bg-white/80 transition-colors"><MoreVertical size={12} className="text-[#204A80]"/></button>}
         </div>
       </div>
       {round.matches?.length>0&&(
-        <div className="grid items-center px-3 py-1.5 bg-[#DCEFEB] border-b border-[#BCD8D4]" style={{gridTemplateColumns:"1fr 3fr 0.7fr 0.7fr 0.8fr",minHeight:32}}>
-          {["RESULTADOS","PAREJAS","DIA","HORA","REEMPLAZOS"].map((col,i)=><div key={i} className="text-[10px] font-black text-[#285E59] text-center">{col}</div>)}
+        <div className="grid items-center px-3 py-1.5 bg-[#DCE9F8] border-b border-[#BDD3F0]" style={{gridTemplateColumns:"1fr 3fr 0.7fr 0.7fr 0.8fr",minHeight:32}}>
+          {["RESULTADOS","PAREJAS","DIA","HORA","REEMPLAZOS"].map((col,i)=><div key={i} className="text-[10px] font-black text-[#2A4D82] text-center">{col}</div>)}
         </div>
       )}
       <div className="bg-white">
@@ -723,7 +723,7 @@ function FxRoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspens
           ?<div className="px-4 py-4 text-sm text-[#5F7D72] italic text-center">Sin partidos</div>
           :round.matches.map((m:any)=><FxMatchRow key={m.id} match={m} canEdit={canEdit&&status!=="suspended"} dayLabel={fxFormatMatchDay(m, round)} onResultClick={()=>onResultClick(m.id)} onActionsClick={()=>onActionsClick(m.id)} onScheduleClick={()=>onScheduleClick(round.id, m.id)}/>)
         }
-        {round.byeLabels?.length>0&&<div className="px-4 py-2 text-[11px] text-[#5F7D72] italic border-t border-[#E4ECEA]">Libre: {round.byeLabels.join(", ")}</div>}
+        {round.byeLabels?.length>0&&<div className="px-4 py-2 text-[11px] text-[#5F7D72] italic border-t border-[#E6ECFA]">Libre: {round.byeLabels.join(", ")}</div>}
       </div>
     </div>
   );
@@ -761,8 +761,8 @@ function ResultModal({ match, matchFormat, onClose, onSave }: any) {
         <div className="flex flex-col gap-2 mb-5">
           {[{v:"teamA",l:aLabel},{v:"teamB",l:bLabel},{v:"walkover",l:"Walkover"}].map(opt=>(
             <button key={opt.v} onClick={()=>setWinner(opt.v)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-sm font-semibold text-left transition-all ${winner===opt.v?"border-pn-green bg-pn-mint text-pn-navy":"border-gray-100 text-gray-600 hover:border-gray-200"}`}>
-              <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${winner===opt.v?"bg-pn-green border-pn-green":"border-gray-300"}`}/>
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-sm font-semibold text-left transition-all ${winner===opt.v?"border-[#2F6FCF] bg-[#E8F0FC] text-pn-navy":"border-gray-100 text-gray-600 hover:border-gray-200"}`}>
+              <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${winner===opt.v?"bg-[#2F6FCF] border-[#2F6FCF]":"border-gray-300"}`}/>
               {opt.l}
             </button>
           ))}
@@ -777,11 +777,11 @@ function ResultModal({ match, matchFormat, onClose, onSave }: any) {
               {Array.from({length:maxSets}).map((_,i)=>(
                 <>
                   <input key={`a${i}`} value={sets[i]?.own??""} onChange={e=>setSets(p=>p.map((s,j)=>j===i?{...s,own:e.target.value}:s))}
-                    className="w-full text-center border-2 border-gray-100 rounded-xl py-2 text-base font-black focus:outline-none focus:border-pn-green"
+                    className="w-full text-center border-2 border-gray-100 rounded-xl py-2 text-base font-black focus:outline-none focus:border-[#2F6FCF]"
                     placeholder="0" type="number" min="0" max="99"/>
                   <span key={`d${i}`} className="text-center text-gray-300 font-black text-lg">—</span>
                   <input key={`b${i}`} value={sets[i]?.rival??""} onChange={e=>setSets(p=>p.map((s,j)=>j===i?{...s,rival:e.target.value}:s))}
-                    className="w-full text-center border-2 border-gray-100 rounded-xl py-2 text-base font-black focus:outline-none focus:border-pn-green"
+                    className="w-full text-center border-2 border-gray-100 rounded-xl py-2 text-base font-black focus:outline-none focus:border-[#2F6FCF]"
                     placeholder="0" type="number" min="0" max="99"/>
                 </>
               ))}
@@ -791,7 +791,7 @@ function ResultModal({ match, matchFormat, onClose, onSave }: any) {
         <div className="flex gap-3">
           <button onClick={onClose} className="flex-1 py-3 rounded-xl border-2 border-gray-100 text-sm font-bold text-gray-500">Cancelar</button>
           <button onClick={handleSave} disabled={!winner||saving}
-            className="flex-1 py-3 rounded-xl bg-pn-green text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2">
+            className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2">
             <Save size={15}/>{saving?"Guardando...":"Guardar"}
           </button>
         </div>
@@ -1538,7 +1538,7 @@ export default function LigaDetailPage() {
   if(loading) return (
     <DashboardLayout title="">
       <div className="flex justify-center py-20">
-        <div className="w-8 h-8 border-4 border-pn-green border-t-transparent rounded-full animate-spin"/>
+        <div className="w-8 h-8 border-4 border-[#2F6FCF] border-t-transparent rounded-full animate-spin"/>
       </div>
     </DashboardLayout>
   );
@@ -1729,8 +1729,8 @@ export default function LigaDetailPage() {
             <div className="mt-5 pt-5 border-t border-gray-100">
               {liga.status === "active" ? (
                 <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-pn-green">
-                    <span className="w-2 h-2 rounded-full bg-pn-green animate-pulse"/> Activa
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-[#2F6FCF]">
+                    <span className="w-2 h-2 rounded-full bg-[#2F6FCF] animate-pulse"/> Activa
                   </span>
                   <button
                     onClick={async()=>{
@@ -1849,7 +1849,7 @@ export default function LigaDetailPage() {
                         <div className="text-sm font-bold text-[#5F7D72]">
                           Participantes cargados {completePairsCount}/{minimumPlayersCount}
                         </div>
-                        <div className={`text-xs font-bold ${missingPlayersCount===0?"text-[#086847]":"text-[#8A5700]"}`}>
+                        <div className={`text-xs font-bold ${missingPlayersCount===0?"text-[#1F4F9E]":"text-[#8A5700]"}`}>
                           {missingPlayersCount===0 ? "✓ Mínimo completo" : `Faltan ${missingPlayersCount} jugadores para llegar a ${pairPlayersTargetCount}.`}
                         </div>
                       </>
@@ -1861,7 +1861,7 @@ export default function LigaDetailPage() {
                             <span className="ml-3 font-semibold text-xs">Drive {driveCount}/{sideTargetCount} · Reves {revesCount}/{sideTargetCount}</span>
                           )}
                         </div>
-                        <div className={`text-xs font-bold ${players.length>=minimumPlayersCount?"text-[#086847]":"text-[#8A5700]"}`}>
+                        <div className={`text-xs font-bold ${players.length>=minimumPlayersCount?"text-[#1F4F9E]":"text-[#8A5700]"}`}>
                           {players.length>=minimumPlayersCount ? "✓ Mínimo completo" : `Faltan ${minimumPlayersCount-players.length} participantes.`}
                         </div>
                       </>
@@ -1869,12 +1869,12 @@ export default function LigaDetailPage() {
                   </div>
 
                   {/* Link de la liga */}
-                  <div className="bg-white border border-[#CFE7DC] rounded-2xl p-4 flex flex-col gap-3">
+                  <div className="bg-white border border-[#C9DCF5] rounded-2xl p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-black text-[#173A2E]">Link de la liga</span>
                       <button
                         onClick={handleCopyLeagueLink}
-                        className="flex items-center gap-1.5 px-3 py-2 bg-[#F0F7F4] border border-[#CFE7DC] text-[#086847] text-xs font-black rounded-xl transition-colors hover:bg-[#E5F2EB]"
+                        className="flex items-center gap-1.5 px-3 py-2 bg-[#EEF4FC] border border-[#C9DCF5] text-[#1F4F9E] text-xs font-black rounded-xl transition-colors hover:bg-[#E6EEFC]"
                       >
                         <Link2 size={13} /> Copiar link de inscripción
                       </button>
@@ -1899,7 +1899,7 @@ export default function LigaDetailPage() {
                           : "Las inscripciones por el link se cargan directo, sin que las revises.",
                       },
                     ].map((row) => (
-                      <div key={row.key} className="flex items-center justify-between gap-3 pt-3 border-t border-[#EDF2EF] first-of-type:border-t-0 first-of-type:pt-0">
+                      <div key={row.key} className="flex items-center justify-between gap-3 pt-3 border-t border-[#EBF1FA] first-of-type:border-t-0 first-of-type:pt-0">
                         <div className="flex-1">
                           <div className="text-xs font-black text-[#173A2E]">{row.label}</div>
                           <div className="text-[11px] text-[#5F7D72] mt-0.5">{row.help}</div>
@@ -1909,7 +1909,7 @@ export default function LigaDetailPage() {
                           onClick={() => handleTogglePublicLinkSetting(row.key)}
                           className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-black transition-colors ${
                             publicLinkConfig[row.key]
-                              ? "bg-[#086847] text-white"
+                              ? "bg-[#1F4F9E] text-white"
                               : "bg-gray-100 text-gray-500"
                           }`}
                         >
@@ -1924,13 +1924,13 @@ export default function LigaDetailPage() {
                   {/* Solicitudes de inscripción */}
                   {pendingRequests.length>0 && (
                     <div className="bg-[#F2FBF4] border border-[#BFE6C8] rounded-2xl p-3">
-                      <div className="text-[11px] font-black text-[#086847] uppercase tracking-wider text-center mb-2">Solicitudes de inscripción</div>
+                      <div className="text-[11px] font-black text-[#1F4F9E] uppercase tracking-wider text-center mb-2">Solicitudes de inscripción</div>
                       <div className="flex flex-col gap-2">
                         {pendingRequests.map((req:any)=>{
                           const rName=`${req.requester?.nombre??""} ${req.requester?.apellido??""}`.trim();
                           const pName=req.partner?`${req.partner?.nombre??""} ${req.partner?.apellido??""}`.trim():null;
                           return (
-                            <div key={req.id} className="bg-white border border-[#CFE7DC] rounded-xl p-2.5 flex items-center gap-2">
+                            <div key={req.id} className="bg-white border border-[#C9DCF5] rounded-xl p-2.5 flex items-center gap-2">
                               <div className="flex-1 min-w-0">
                                 <div className="font-black text-[#173A2E] text-sm truncate">{rName}</div>
                                 {pName&&<div className="text-[11px] text-[#5F7D72] font-semibold">+ {pName}</div>}
@@ -1941,8 +1941,8 @@ export default function LigaDetailPage() {
                                   </div>
                                 )}
                               </div>
-                              <button onClick={()=>handleConfirmRequest(req)} className="px-2.5 py-1.5 bg-[#086847] text-white text-[11px] font-black rounded-full whitespace-nowrap">Aceptar</button>
-                              <button onClick={()=>handleRejectRequest(req.id)} className="px-2.5 py-1.5 bg-[#F4F5F7] border border-[#CFE7DC] text-[#5F7D72] text-[11px] font-black rounded-full whitespace-nowrap">Rechazar</button>
+                              <button onClick={()=>handleConfirmRequest(req)} className="px-2.5 py-1.5 bg-[#1F4F9E] text-white text-[11px] font-black rounded-full whitespace-nowrap">Aceptar</button>
+                              <button onClick={()=>handleRejectRequest(req.id)} className="px-2.5 py-1.5 bg-[#F4F5F7] border border-[#C9DCF5] text-[#5F7D72] text-[11px] font-black rounded-full whitespace-nowrap">Rechazar</button>
                             </div>
                           );
                         })}
@@ -1956,14 +1956,14 @@ export default function LigaDetailPage() {
                       <span className="text-sm font-black text-[#173A2E]">
                         {liga.teamType==="pair" ? "Parejas de la liga" : "Participantes de la liga"}
                       </span>
-                      <span className="ml-2 text-[11px] font-black text-[#086847] bg-[#EDF7F2] px-2 py-0.5 rounded-full">
+                      <span className="ml-2 text-[11px] font-black text-[#1F4F9E] bg-[#EBF2FC] px-2 py-0.5 rounded-full">
                         {players.length} {liga.teamType==="pair" ? "en parejas" : "cargados"}
                       </span>
                     </div>
                     <button
                       onClick={()=>setGuestModalOpen(true)}
                       disabled={savingPlayers}
-                      className="flex items-center gap-1.5 px-3 py-2 bg-[#086847] hover:bg-[#0B8457] text-white text-xs font-black rounded-xl transition-colors disabled:opacity-55"
+                      className="flex items-center gap-1.5 px-3 py-2 bg-[#1F4F9E] hover:bg-[#2F6FCF] text-white text-xs font-black rounded-xl transition-colors disabled:opacity-55"
                     >
                       <UserPlus size={14} /> Crear Jugador
                     </button>
@@ -1971,7 +1971,7 @@ export default function LigaDetailPage() {
 
                   {/* Lista principal de participantes de la liga */}
                   {players.length===0 && (
-                    <div className="bg-white border border-[#CFE7DC] rounded-[20px] p-6 text-center">
+                    <div className="bg-white border border-[#C9DCF5] rounded-[20px] p-6 text-center">
                       <div className="font-black text-[#173A2E] text-base mb-1">Sin participantes</div>
                       <div className="text-[#5F7D72] text-sm">Buscá jugadores registrados en la plataforma (abajo) o creá jugadores manuales para esta liga.</div>
                     </div>
@@ -1982,9 +1982,9 @@ export default function LigaDetailPage() {
                       {pairGroups.map(({pairNumber:pn,players:pp})=>{
                         const isExpanded=expandedPairs.includes(pn);
                         const status=pp.length>=2?"Completa":pp.length===1?"1 libre":"2 libres";
-                        const statusColor=pp.length>=2?"text-[#086847]":"text-[#8A5700]";
+                        const statusColor=pp.length>=2?"text-[#1F4F9E]":"text-[#8A5700]";
                         return (
-                          <div key={pn} className="bg-white border border-[#CFE7DC] rounded-2xl px-4 py-2.5">
+                          <div key={pn} className="bg-white border border-[#C9DCF5] rounded-2xl px-4 py-2.5">
                             <button
                               className="w-full flex items-center justify-between"
                               onClick={()=>setExpandedPairs(prev=>prev.includes(pn)?prev.filter(n=>n!==pn):[...prev,pn])}
@@ -1992,7 +1992,7 @@ export default function LigaDetailPage() {
                               <span className="text-sm font-black text-[#173A2E]">Pareja {pn}</span>
                               <div className="flex items-center gap-2">
                                 <span className={`text-xs font-black ${statusColor}`}>{status}</span>
-                                <ChevronDown size={15} className={`text-[#086847] transition-transform ${isExpanded?"rotate-180":""}`}/>
+                                <ChevronDown size={15} className={`text-[#1F4F9E] transition-transform ${isExpanded?"rotate-180":""}`}/>
                               </div>
                             </button>
                             {!isExpanded&&pp.length>0&&(
@@ -2019,8 +2019,8 @@ export default function LigaDetailPage() {
                                   />
                                 ))}
                                 {Array.from({length:Math.max(0,2-pp.length)}).map((_,i)=>(
-                                  <div key={`free-${i}`} className="bg-[#F7FBF9] border border-[#CFE7DC] rounded-xl flex items-center gap-2 px-3 py-2">
-                                    <div className="w-7 h-7 rounded-full bg-[#EEF6F2] border border-[#CFE7DC] flex items-center justify-center">
+                                  <div key={`free-${i}`} className="bg-[#F6F9FE] border border-[#C9DCF5] rounded-xl flex items-center gap-2 px-3 py-2">
+                                    <div className="w-7 h-7 rounded-full bg-[#ECF2FC] border border-[#C9DCF5] flex items-center justify-center">
                                       <UserIcon size={12} className="text-[#5F7D72]"/>
                                     </div>
                                     <span className="text-sm font-black text-[#5F7D72]">Libre</span>
@@ -2035,7 +2035,7 @@ export default function LigaDetailPage() {
                       <button
                         onClick={()=>assignToPair(nextPairNumber)}
                         disabled={savingPlayers}
-                        className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-[#CFE7DC] rounded-2xl text-xs font-black text-[#5F7D72] hover:border-[#1FAB89] hover:text-[#086847] transition-colors disabled:opacity-55"
+                        className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-[#C9DCF5] rounded-2xl text-xs font-black text-[#5F7D72] hover:border-[#5B9BE0] hover:text-[#1F4F9E] transition-colors disabled:opacity-55"
                       >
                         <Plus size={14}/> Nueva pareja vacía
                       </button>
@@ -2055,7 +2055,7 @@ export default function LigaDetailPage() {
                   )}
 
                   {/* ── SECCIÓN 2: Agregar desde la plataforma ── */}
-                  <div className="rounded-2xl border border-[#CFE7DC] bg-[#F7FAF9] px-4 py-3 flex flex-col gap-2.5 mt-1">
+                  <div className="rounded-2xl border border-[#C9DCF5] bg-[#F6F9FE] px-4 py-3 flex flex-col gap-2.5 mt-1">
                     <div>
                       <div className="text-sm font-black text-[#173A2E]">Agregar desde la plataforma</div>
                       <div className="text-[11px] text-[#5F7D72] mt-0.5">Jugadores ya registrados en la app de PadelNexo. Buscalos por nombre y agregalos a esta liga.</div>
@@ -2067,7 +2067,7 @@ export default function LigaDetailPage() {
                         placeholder="Buscar por nombre..."
                         value={playerQuery}
                         onChange={e=>setPlayerQuery(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2.5 rounded-[18px] border border-[#CFE7DC] text-sm text-[#173A2E] bg-white focus:outline-none focus:border-[#1FAB89] placeholder:text-[#5F7D72]"
+                        className="w-full pl-9 pr-4 py-2.5 rounded-[18px] border border-[#C9DCF5] text-sm text-[#173A2E] bg-white focus:outline-none focus:border-[#5B9BE0] placeholder:text-[#5F7D72]"
                       />
                     </div>
                     {!playersLoaded ? (
@@ -2078,7 +2078,7 @@ export default function LigaDetailPage() {
                           <div className="text-xs text-[#5F7D72] py-1">Escribí un nombre para buscar.</div>
                         )}
                         {filteredRegisteredPlayers.length===0 && playerQuery && (
-                          <div className="bg-white border border-[#CFE7DC] rounded-[14px] p-3 text-center text-xs text-[#5F7D72] font-semibold">
+                          <div className="bg-white border border-[#C9DCF5] rounded-[14px] p-3 text-center text-xs text-[#5F7D72] font-semibold">
                             Sin resultados para &ldquo;{playerQuery}&rdquo;
                           </div>
                         )}
@@ -2087,7 +2087,7 @@ export default function LigaDetailPage() {
                             const alreadyAdded=players.some((p:any)=>p.linkedUserId===rp.id);
                             const isReplaceMode=!!replacementTargetId;
                             return (
-                              <div key={rp.id} className="bg-white border border-[#CFE7DC] rounded-[14px] flex items-center justify-between px-3 py-2 gap-2">
+                              <div key={rp.id} className="bg-white border border-[#C9DCF5] rounded-[14px] flex items-center justify-between px-3 py-2 gap-2">
                                 <div className="flex items-center gap-2.5 flex-1 min-w-0">
                                   {(rp.foto||rp.avatarUrl||rp.fotoURL||rp.photoURL)
                                     ? <img src={rp.foto||rp.avatarUrl||rp.fotoURL||rp.photoURL} className="w-7 h-7 rounded-full object-cover flex-shrink-0" alt="" />
@@ -2101,7 +2101,7 @@ export default function LigaDetailPage() {
                                 <button
                                   disabled={alreadyAdded||savingPlayers}
                                   onClick={()=>handleAddRegisteredPlayer(rp)}
-                                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-black text-white flex-shrink-0 transition-colors ${alreadyAdded?"bg-[#A9C9BC] cursor-default":isReplaceMode?"bg-[#086847] hover:bg-[#0B8457]":"bg-[#0B8457] hover:bg-[#086847]"}`}
+                                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-black text-white flex-shrink-0 transition-colors ${alreadyAdded?"bg-[#AFC7E8] cursor-default":isReplaceMode?"bg-[#1F4F9E] hover:bg-[#2F6FCF]":"bg-[#2F6FCF] hover:bg-[#1F4F9E]"}`}
                                 >
                                   {alreadyAdded ? "Ya en la liga" : isReplaceMode ? <><ArrowLeftRight size={11}/> Reemplazar</> : <><Plus size={11}/> Agregar</>}
                                 </button>
@@ -2137,7 +2137,7 @@ export default function LigaDetailPage() {
                     <div className="text-center py-10">
                       <div className="text-[#5F7D72] text-sm mb-4">Todavía no hay fechas armadas.</div>
                       <button onClick={()=>setFxGenOpen(true)} disabled={!fxValidation.valid||fxSaving}
-                        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black hover:bg-[#086847] transition-colors disabled:opacity-40">
+                        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black hover:bg-[#1F4F9E] transition-colors disabled:opacity-40">
                         {fxSaving?<RefreshCw size={15} className="animate-spin"/>:<Trophy size={15}/>}
                         {fxSaving?"Generando...":"Generar fixture"}
                       </button>
@@ -2157,7 +2157,7 @@ export default function LigaDetailPage() {
                   {/* Guardar cambios */}
                   {fxHasUnsaved && fxCanEdit && (
                     <button onClick={()=>fxSaveToFirestore(fixtureDraft)} disabled={fxSaving}
-                      className="w-full py-3.5 rounded-xl bg-[#0B8457] text-white text-sm font-black flex items-center justify-center gap-2 hover:bg-[#086847] transition-colors disabled:opacity-60 mt-1">
+                      className="w-full py-3.5 rounded-xl bg-[#2F6FCF] text-white text-sm font-black flex items-center justify-center gap-2 hover:bg-[#1F4F9E] transition-colors disabled:opacity-60 mt-1">
                       {fxSaving?<RefreshCw size={15} className="animate-spin"/>:<Save size={15}/>}
                       {fxSaving?"Guardando...":"GUARDAR CAMBIOS"}
                     </button>
@@ -2193,19 +2193,19 @@ export default function LigaDetailPage() {
                               const rows=standings.filter(r=>players.find((p:any)=>p.id===r.id&&p.ladoJuego===lado));
                               if(rows.length===0) return null;
                               return (
-                                <div key={lado} className="rounded-[22px] overflow-hidden mb-4" style={{border:"1px solid #CFE7DC", background:"#fff"}}>
-                                  <div className="px-5 py-3 font-black" style={{color:"#173A2E", background:"#F6FBF8", borderBottom:"1px solid #CFE7DC", fontSize:15}}>
+                                <div key={lado} className="rounded-[22px] overflow-hidden mb-4" style={{border:"1px solid #C9DCF5", background:"#fff"}}>
+                                  <div className="px-5 py-3 font-black" style={{color:"#173A2E", background:"#F5F9FE", borderBottom:"1px solid #C9DCF5", fontSize:15}}>
                                     {lado==="drive"?"Drive":"Revés"}
                                   </div>
                                   <LeagueStandingsTable rows={rows}/>
                                 </div>
                               );
                             })
-                          : <div className="rounded-[22px] overflow-hidden" style={{border:"1px solid #CFE7DC", background:"#fff"}}>
+                          : <div className="rounded-[22px] overflow-hidden" style={{border:"1px solid #C9DCF5", background:"#fff"}}>
                               <LeagueStandingsTable rows={standings}/>
                             </div>
                         }
-                        <div className="mt-4 rounded-2xl px-5 py-4" style={{background:"#F6FBF8", border:"1px solid #CFE7DC"}}>
+                        <div className="mt-4 rounded-2xl px-5 py-4" style={{background:"#F5F9FE", border:"1px solid #C9DCF5"}}>
                           <p className="text-xs font-bold mb-2" style={{color:"#173A2E"}}>Referencias</p>
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-x-6 gap-y-1.5">
                             {[
@@ -2232,10 +2232,10 @@ export default function LigaDetailPage() {
                   {liga.paymentConfig && (
                     <div className="flex gap-5 flex-wrap mb-4 text-sm">
                       {regFeeEnabled && (
-                        <span className="text-pn-navy font-bold">Inscripción: <span className="text-pn-green">$ {liga.paymentConfig.registrationFeeAmount}</span></span>
+                        <span className="text-pn-navy font-bold">Inscripción: <span className="text-[#2F6FCF]">$ {liga.paymentConfig.registrationFeeAmount}</span></span>
                       )}
                       {liga.paymentConfig.roundPricePerPlayer > 0 && (
-                        <span className="text-pn-navy font-bold">Por fecha: <span className="text-pn-green">$ {liga.paymentConfig.roundPricePerPlayer}</span></span>
+                        <span className="text-pn-navy font-bold">Por fecha: <span className="text-[#2F6FCF]">$ {liga.paymentConfig.roundPricePerPlayer}</span></span>
                       )}
                     </div>
                   )}
@@ -2243,7 +2243,7 @@ export default function LigaDetailPage() {
                   {/* Resumen */}
                   {allResolvedEntries.length > 0 && (
                     <div className="flex gap-2 mb-5 flex-wrap">
-                      <span className="border-2 border-pn-green text-pn-green text-xs font-bold px-4 py-1.5 rounded-full">Pagados {cntPagado}</span>
+                      <span className="border-2 border-[#2F6FCF] text-[#2F6FCF] text-xs font-bold px-4 py-1.5 rounded-full">Pagados {cntPagado}</span>
                       <span className="border-2 border-amber-400 text-amber-500 text-xs font-bold px-4 py-1.5 rounded-full">Verificar {cntReview}</span>
                       <span className="border-2 border-gray-200 text-gray-400 text-xs font-bold px-4 py-1.5 rounded-full">
                         Impagos {allResolvedEntries.length - cntPagado - cntReview}
@@ -2301,7 +2301,7 @@ export default function LigaDetailPage() {
                               <>
                             {/* Columnas header */}
                             {block.entries.length > 0 && (
-                              <div className="grid text-xs font-bold text-pn-green uppercase px-4 py-2 border-b border-gray-100"
+                              <div className="grid text-xs font-bold text-[#2F6FCF] uppercase px-4 py-2 border-b border-gray-100"
                                 style={{gridTemplateColumns:"1fr 80px 60px 95px 55px 80px"}}>
                                 <div>Jugador</div>
                                 <div className="text-center">Estado</div>
@@ -2341,7 +2341,7 @@ export default function LigaDetailPage() {
 
                                     {/* Estado */}
                                     <div className="text-center">
-                                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isPagado?"bg-green-50 text-pn-green":isReview?"bg-amber-50 text-amber-600":"bg-red-50 text-red-400"}`}>
+                                      <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${isPagado?"bg-green-50 text-[#2F6FCF]":isReview?"bg-amber-50 text-amber-600":"bg-red-50 text-red-400"}`}>
                                         {isPagado ? "Pagado" : isReview ? "A verificar" : "Impago"}
                                       </span>
                                     </div>
@@ -2354,7 +2354,7 @@ export default function LigaDetailPage() {
                                     {/* Comprobante */}
                                     <div className="text-center">
                                       {entry.proofUrl
-                                        ? <button onClick={()=>setComprobanteUrl(entry.proofUrl)} className="text-xs text-pn-green font-bold hover:underline flex items-center gap-0.5 mx-auto"><Eye size={11}/>Ver</button>
+                                        ? <button onClick={()=>setComprobanteUrl(entry.proofUrl)} className="text-xs text-[#2F6FCF] font-bold hover:underline flex items-center gap-0.5 mx-auto"><Eye size={11}/>Ver</button>
                                         : <span className="text-xs text-gray-300">-</span>}
                                     </div>
 
@@ -2366,16 +2366,16 @@ export default function LigaDetailPage() {
                                       {/* Botón directo: Registrar pago (abre modal) */}
                                       {isSaving ? (
                                         <div className="w-7 h-7 flex items-center justify-center">
-                                          <div className="w-4 h-4 border-2 border-pn-green border-t-transparent rounded-full animate-spin"/>
+                                          <div className="w-4 h-4 border-2 border-[#2F6FCF] border-t-transparent rounded-full animate-spin"/>
                                         </div>
                                       ) : isPagado ? (
-                                        <div className="w-5 h-5 rounded-md bg-pn-green flex items-center justify-center mx-auto" title="Pagado">
+                                        <div className="w-5 h-5 rounded-md bg-[#2F6FCF] flex items-center justify-center mx-auto" title="Pagado">
                                           <Check size={10} className="text-white"/>
                                         </div>
                                       ) : isReview ? (
                                         /* En revisión: confirmar o rechazar rápido */
                                         <>
-                                          <button onClick={()=>setPaymentStatus(block.id,entry.participantId,"pagado")} title="Confirmar pago" className="w-7 h-7 rounded-lg bg-pn-green hover:bg-green-600 flex items-center justify-center transition-colors"><Check size={13} className="text-white"/></button>
+                                          <button onClick={()=>setPaymentStatus(block.id,entry.participantId,"pagado")} title="Confirmar pago" className="w-7 h-7 rounded-lg bg-[#2F6FCF] hover:bg-green-600 flex items-center justify-center transition-colors"><Check size={13} className="text-white"/></button>
                                           <button onClick={()=>setPaymentStatus(block.id,entry.participantId,"pendiente")} title="Rechazar" className="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 flex items-center justify-center transition-colors"><X size={13} className="text-red-400"/></button>
                                         </>
                                       ) : (
@@ -2496,7 +2496,7 @@ export default function LigaDetailPage() {
             <div className="flex gap-3 mb-5">
               {(["efectivo","transferencia"] as const).map(m=>(
                 <button key={m} onClick={()=>setModalMethod(m)}
-                  className={`flex-1 py-3 rounded-xl border-2 text-sm font-bold transition-all ${modalMethod===m?"border-pn-green bg-pn-mint text-pn-navy":"border-gray-100 text-gray-500 hover:border-gray-200"}`}>
+                  className={`flex-1 py-3 rounded-xl border-2 text-sm font-bold transition-all ${modalMethod===m?"border-[#2F6FCF] bg-[#E8F0FC] text-pn-navy":"border-gray-100 text-gray-500 hover:border-gray-200"}`}>
                   {m==="efectivo"?"💵 Efectivo":"🏦 Transferencia"}
                 </button>
               ))}
@@ -2508,7 +2508,7 @@ export default function LigaDetailPage() {
             </label>
             <div
               onClick={()=>fileInputRef.current?.click()}
-              className="border-2 border-dashed border-gray-200 rounded-2xl p-5 text-center cursor-pointer hover:border-pn-green transition-colors mb-5">
+              className="border-2 border-dashed border-gray-200 rounded-2xl p-5 text-center cursor-pointer hover:border-[#2F6FCF] transition-colors mb-5">
               {modalFile ? (
                 <div className="text-sm font-semibold text-pn-navy">{modalFile.name}</div>
               ) : paymentModal.entry.proofUrl ? (
@@ -2524,7 +2524,7 @@ export default function LigaDetailPage() {
               <button onClick={()=>setPaymentModal(null)} disabled={uploadingProof}
                 className="flex-1 py-3 rounded-xl border-2 border-gray-100 text-sm font-bold text-gray-500 disabled:opacity-50">Cancelar</button>
               <button onClick={savePaymentModal} disabled={uploadingProof}
-                className="flex-1 py-3 rounded-xl bg-pn-green text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2">
+                className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black disabled:opacity-50 flex items-center justify-center gap-2">
                 {uploadingProof ? <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/>Subiendo...</> : <><Check size={15}/>Confirmar pago</>}
               </button>
             </div>
@@ -2559,14 +2559,14 @@ export default function LigaDetailPage() {
           : esMenor ? `Mensajería no disponible para menores de ${EDAD_MINIMA_MENSAJES} años` : "";
         return (
           <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={closePlayerProfile}>
-            <div className="bg-[#F6FBF8] rounded-3xl w-full max-w-sm shadow-2xl relative overflow-hidden" style={{maxHeight:"90vh"}} onClick={e=>e.stopPropagation()}>
+            <div className="bg-[#F5F9FE] rounded-3xl w-full max-w-sm shadow-2xl relative overflow-hidden" style={{maxHeight:"90vh"}} onClick={e=>e.stopPropagation()}>
 
               {/* Orbs decorativos — capa fija, no scrolleable */}
               <div className="absolute top-0 right-0 w-44 h-44 rounded-full bg-[rgba(31,171,137,0.12)] -translate-y-10 translate-x-10 pointer-events-none"/>
               <div className="absolute bottom-20 left-0 w-52 h-52 rounded-full bg-[rgba(11,132,87,0.08)] -translate-x-12 pointer-events-none"/>
 
               <button onClick={profileView==="main" ? closePlayerProfile : ()=>setProfileView("main")}
-                className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-white/80 hover:bg-white border border-[#CFE7DC] flex items-center justify-center transition-colors">
+                className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-white/80 hover:bg-white border border-[#C9DCF5] flex items-center justify-center transition-colors">
                 <X size={15} className="text-[#5F7D72]"/>
               </button>
 
@@ -2575,10 +2575,10 @@ export default function LigaDetailPage() {
               <div className="p-5 pb-8 flex flex-col gap-3 relative">
 
                 {/* Hero card */}
-                <div className="bg-white rounded-[26px] border border-[#CFE7DC] p-5 flex flex-col items-center text-center" style={{boxShadow:"0 12px 18px rgba(23,58,46,0.08)"}}>
+                <div className="bg-white rounded-[26px] border border-[#C9DCF5] p-5 flex flex-col items-center text-center" style={{boxShadow:"0 12px 18px rgba(23,58,46,0.08)"}}>
                   {profileLoading ? (
                     <div className="w-28 h-28 rounded-full bg-[#E5E7EB] flex items-center justify-center">
-                      <div className="w-6 h-6 border-2 border-[#0B8457] border-t-transparent rounded-full animate-spin"/>
+                      <div className="w-6 h-6 border-2 border-[#2F6FCF] border-t-transparent rounded-full animate-spin"/>
                     </div>
                   ) : foto ? (
                     <img src={foto} className="w-28 h-28 rounded-full object-cover"/>
@@ -2592,7 +2592,7 @@ export default function LigaDetailPage() {
                   <div className="font-extrabold text-[#173A2E] text-2xl mt-3 leading-tight text-center">
                     {`${pp.nombre||""} ${pp.apellido||""}`.trim()||"Jugador"}
                   </div>
-                  {pp.categoria && <div className="font-bold text-[#0B8457] text-sm mt-1">{pp.categoria}</div>}
+                  {pp.categoria && <div className="font-bold text-[#2F6FCF] text-sm mt-1">{pp.categoria}</div>}
                   {ciudad && <div className="text-[#5F7D72] text-sm mt-1">{ciudad}</div>}
                   {isGuest && <span className="mt-2 text-xs bg-amber-50 text-amber-500 font-semibold px-2.5 py-0.5 rounded-full">Invitado</span>}
                 </div>
@@ -2601,19 +2601,19 @@ export default function LigaDetailPage() {
                 {(pp.sexo || pp.manoHabil || lado) && (
                   <div className="grid gap-2" style={{gridTemplateColumns:`repeat(${[pp.sexo,pp.manoHabil,lado].filter(Boolean).length},1fr)`}}>
                     {pp.sexo && (
-                      <div className="bg-white rounded-[20px] border border-[#CFE7DC] p-3">
+                      <div className="bg-white rounded-[20px] border border-[#C9DCF5] p-3">
                         <div className="text-[10px] font-bold text-[#5F7D72] uppercase tracking-wide mb-1">Sexo</div>
                         <div className="font-bold text-[#173A2E] text-sm">{pp.sexo}</div>
                       </div>
                     )}
                     {pp.manoHabil && (
-                      <div className="bg-white rounded-[20px] border border-[#CFE7DC] p-3">
+                      <div className="bg-white rounded-[20px] border border-[#C9DCF5] p-3">
                         <div className="text-[10px] font-bold text-[#5F7D72] uppercase tracking-wide mb-1">Mano hábil</div>
                         <div className="font-bold text-[#173A2E] text-sm">{pp.manoHabil}</div>
                       </div>
                     )}
                     {lado && (
-                      <div className="bg-white rounded-[20px] border border-[#CFE7DC] p-3">
+                      <div className="bg-white rounded-[20px] border border-[#C9DCF5] p-3">
                         <div className="text-[10px] font-bold text-[#5F7D72] uppercase tracking-wide mb-1">Lado preferido</div>
                         <div className="font-bold text-[#173A2E] text-sm capitalize">{lado}</div>
                       </div>
@@ -2623,29 +2623,29 @@ export default function LigaDetailPage() {
 
                 {/* Descripción */}
                 {pp.descripcion && (
-                  <div className="bg-white rounded-[20px] border border-[#CFE7DC] p-4">
-                    <div className="text-[11px] font-extrabold text-[#086847] uppercase tracking-wider mb-2">Descripción</div>
+                  <div className="bg-white rounded-[20px] border border-[#C9DCF5] p-4">
+                    <div className="text-[11px] font-extrabold text-[#1F4F9E] uppercase tracking-wider mb-2">Descripción</div>
                     <div className="text-[#173A2E] text-sm leading-relaxed">{pp.descripcion}</div>
                   </div>
                 )}
 
                 {/* Celular (siempre visible para el organizador) */}
                 {displayPhone && (
-                  <div className="bg-white rounded-[20px] border border-[#CFE7DC] p-4">
-                    <div className="text-[11px] font-extrabold text-[#086847] uppercase tracking-wider mb-2">Celular</div>
+                  <div className="bg-white rounded-[20px] border border-[#C9DCF5] p-4">
+                    <div className="text-[11px] font-extrabold text-[#1F4F9E] uppercase tracking-wider mb-2">Celular</div>
                     <div className="text-[#173A2E] text-sm font-bold">{displayPhone}</div>
                   </div>
                 )}
 
                 {/* Vista: componer mensaje */}
                 {profileView === "message" && (
-                  <div className="bg-white rounded-[20px] border border-[#CFE7DC] p-4 flex flex-col gap-3">
-                    <div className="text-[11px] font-extrabold text-[#086847] uppercase tracking-wider">Mensaje a {`${pp.nombre||""}`.trim()}</div>
+                  <div className="bg-white rounded-[20px] border border-[#C9DCF5] p-4 flex flex-col gap-3">
+                    <div className="text-[11px] font-extrabold text-[#1F4F9E] uppercase tracking-wider">Mensaje a {`${pp.nombre||""}`.trim()}</div>
                     <textarea
                       value={profileMsgText} onChange={e=>setProfileMsgText(e.target.value)}
                       placeholder="Escribí tu mensaje..."
                       rows={3}
-                      className="w-full text-sm text-[#173A2E] border border-[#CFE7DC] rounded-xl p-3 resize-none focus:outline-none focus:border-[#0B8457]"
+                      className="w-full text-sm text-[#173A2E] border border-[#C9DCF5] rounded-xl p-3 resize-none focus:outline-none focus:border-[#2F6FCF]"
                     />
                     <div className="flex gap-2">
                       <button onClick={()=>setProfileView("main")} className="flex-1 py-2.5 rounded-xl border-2 border-gray-100 text-sm font-bold text-gray-500">Cancelar</button>
@@ -2738,7 +2738,7 @@ export default function LigaDetailPage() {
                 placeholder="Nombre"
                 value={guestName}
                 onChange={e=>setGuestName(e.target.value)}
-                className="w-full border border-[#CFE7DC] rounded-[18px] px-4 py-3 text-sm text-[#173A2E] focus:outline-none focus:border-[#1FAB89] placeholder:text-[#5F7D72]"
+                className="w-full border border-[#C9DCF5] rounded-[18px] px-4 py-3 text-sm text-[#173A2E] focus:outline-none focus:border-[#5B9BE0] placeholder:text-[#5F7D72]"
               />
               <input
                 type="text"
@@ -2746,12 +2746,12 @@ export default function LigaDetailPage() {
                 value={guestLastName}
                 onChange={e=>setGuestLastName(e.target.value)}
                 onKeyDown={e=>e.key==="Enter"&&handleGuestCreate()}
-                className="w-full border border-[#CFE7DC] rounded-[18px] px-4 py-3 text-sm text-[#173A2E] focus:outline-none focus:border-[#1FAB89] placeholder:text-[#5F7D72]"
+                className="w-full border border-[#C9DCF5] rounded-[18px] px-4 py-3 text-sm text-[#173A2E] focus:outline-none focus:border-[#5B9BE0] placeholder:text-[#5F7D72]"
               />
             </div>
             <div className="flex gap-3">
-              <button onClick={()=>setGuestModalOpen(false)} className="flex-1 py-3 rounded-2xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
-              <button onClick={handleGuestCreate} disabled={!guestName.trim()||!guestLastName.trim()} className="flex-1 py-3 rounded-2xl bg-[#0B8457] text-white text-sm font-black disabled:opacity-55">
+              <button onClick={()=>setGuestModalOpen(false)} className="flex-1 py-3 rounded-2xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
+              <button onClick={handleGuestCreate} disabled={!guestName.trim()||!guestLastName.trim()} className="flex-1 py-3 rounded-2xl bg-[#2F6FCF] text-white text-sm font-black disabled:opacity-55">
                 Siguiente →
               </button>
             </div>
@@ -2762,14 +2762,14 @@ export default function LigaDetailPage() {
       {/* ── Modal: elegir lado Drive/Reves (liga individual) ─────────── */}
       {sidePickerOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{background:"rgba(19,44,35,0.38)"}} onClick={()=>{setSidePickerOpen(false);setPendingPlayer(null);setPendingIsGuest(false);}}>
-          <div className="bg-white border border-[#CFE7DC] rounded-[24px] p-6 w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
+          <div className="bg-white border border-[#C9DCF5] rounded-[24px] p-6 w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
             <h3 className="text-lg font-black text-[#173A2E] mb-2">¿Qué lado juega?</h3>
             <p className="text-sm text-[#5F7D72] mb-5">
               {pendingIsGuest ? `${guestName} ${guestLastName}` : `${pendingPlayer?.nombre ?? ""} ${pendingPlayer?.apellido ?? ""}`}
             </p>
             <div className="flex gap-3">
-              <button onClick={()=>assignToSide("drive")} className="flex-1 py-3 rounded-2xl bg-[#0B8457] text-white text-sm font-black hover:bg-[#086847] transition-colors">Drive</button>
-              <button onClick={()=>assignToSide("reves")} className="flex-1 py-3 rounded-2xl bg-[#0B8457] text-white text-sm font-black hover:bg-[#086847] transition-colors">Reves</button>
+              <button onClick={()=>assignToSide("drive")} className="flex-1 py-3 rounded-2xl bg-[#2F6FCF] text-white text-sm font-black hover:bg-[#1F4F9E] transition-colors">Drive</button>
+              <button onClick={()=>assignToSide("reves")} className="flex-1 py-3 rounded-2xl bg-[#2F6FCF] text-white text-sm font-black hover:bg-[#1F4F9E] transition-colors">Reves</button>
             </div>
             <button onClick={()=>{setSidePickerOpen(false);setPendingPlayer(null);setPendingIsGuest(false);}} className="w-full mt-3 py-2.5 text-sm font-bold text-[#5F7D72]">Cancelar</button>
           </div>
@@ -2789,7 +2789,7 @@ export default function LigaDetailPage() {
               {pairGroups.map(({pairNumber:pn,players:pp})=>{
                 const isFull=pp.length>=2;
                 return (
-                  <div key={pn} className="bg-[#F7FBF9] border border-[#CFE7DC] rounded-xl px-3 py-2.5 flex items-center justify-between gap-3">
+                  <div key={pn} className="bg-[#F6F9FE] border border-[#C9DCF5] rounded-xl px-3 py-2.5 flex items-center justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-black text-[#173A2E]">Pareja {pn}</div>
                       <div className="text-[11px] text-[#5F7D72] font-semibold">
@@ -2799,7 +2799,7 @@ export default function LigaDetailPage() {
                     <button
                       onClick={()=>assignToPair(pn)}
                       disabled={isFull||savingPlayers}
-                      className={`px-3 py-1.5 rounded-xl text-[11px] font-black text-white whitespace-nowrap transition-colors ${isFull?"bg-[#A9C9BC] cursor-not-allowed":"bg-[#0B8457] hover:bg-[#086847]"}`}
+                      className={`px-3 py-1.5 rounded-xl text-[11px] font-black text-white whitespace-nowrap transition-colors ${isFull?"bg-[#AFC7E8] cursor-not-allowed":"bg-[#2F6FCF] hover:bg-[#1F4F9E]"}`}
                     >
                       {isFull ? "Completa" : "Asignar aquí"}
                     </button>
@@ -2809,7 +2809,7 @@ export default function LigaDetailPage() {
               <button
                 onClick={()=>assignToPair(nextPairNumber)}
                 disabled={savingPlayers}
-                className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-[#CFE7DC] rounded-xl text-xs font-black text-[#5F7D72] hover:border-[#1FAB89] hover:text-[#086847] transition-colors"
+                className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-[#C9DCF5] rounded-xl text-xs font-black text-[#5F7D72] hover:border-[#5B9BE0] hover:text-[#1F4F9E] transition-colors"
               >
                 <Plus size={13}/> Nueva pareja
               </button>
@@ -2850,7 +2850,7 @@ export default function LigaDetailPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={()=>setFxScheduleTarget(null)}>
           <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e=>e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-black text-[#086847] text-lg">Día y horario del partido</h3>
+              <h3 className="font-black text-[#1F4F9E] text-lg">Día y horario del partido</h3>
               <button onClick={()=>setFxScheduleTarget(null)}><X size={16} className="text-[#5F7D72]"/></button>
             </div>
             <p className="text-xs text-[#5F7D72] font-semibold mb-4">
@@ -2858,13 +2858,13 @@ export default function LigaDetailPage() {
             </p>
             <label className="block text-xs font-bold text-gray-500 mb-1">Día</label>
             <input type="date" value={fxScheduleDateInput} onChange={e=>setFxScheduleDateInput(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-pn-green mb-4"/>
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-[#2F6FCF] mb-4"/>
             <label className="block text-xs font-bold text-gray-500 mb-1">Horario</label>
             <input type="time" value={fxScheduleTimeInput} onChange={e=>setFxScheduleTimeInput(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-pn-green mb-5"/>
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-[#2F6FCF] mb-5"/>
             <div className="flex gap-3">
-              <button onClick={()=>setFxScheduleTarget(null)} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
-              <button onClick={saveFxSchedule} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black">Guardar</button>
+              <button onClick={()=>setFxScheduleTarget(null)} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
+              <button onClick={saveFxSchedule} className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black">Guardar</button>
             </div>
           </div>
         </div>
@@ -2873,7 +2873,7 @@ export default function LigaDetailPage() {
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={()=>setRulesModalOpen(false)}>
           <div className="bg-white rounded-[22px] w-full max-w-lg shadow-2xl flex flex-col" style={{ maxHeight: "85vh" }} onClick={e=>e.stopPropagation()}>
             <div className="flex items-center justify-between px-6 pt-6 pb-4 flex-shrink-0">
-              <h3 className="font-black text-[#086847] text-lg">Reglas de la liga</h3>
+              <h3 className="font-black text-[#1F4F9E] text-lg">Reglas de la liga</h3>
               <button onClick={()=>setRulesModalOpen(false)}><X size={16} className="text-[#5F7D72]"/></button>
             </div>
 
@@ -2887,9 +2887,9 @@ export default function LigaDetailPage() {
                     <button
                       onClick={toggleRulesBold}
                       title="Negrita"
-                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#CFE7DC] bg-[#E9FFF0] hover:bg-[#DDF6EF] transition-colors flex-shrink-0"
+                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#C9DCF5] bg-[#EAF4FF] hover:bg-[#DCEAFB] transition-colors flex-shrink-0"
                     >
-                      <Bold size={14} className="text-[#086847]"/>
+                      <Bold size={14} className="text-[#1F4F9E]"/>
                     </button>
                     <span className="text-xs text-gray-400">Seleccioná un texto y tocá el botón para resaltarlo.</span>
                   </div>
@@ -2898,10 +2898,10 @@ export default function LigaDetailPage() {
                     value={rulesDraft}
                     onChange={e=>setRulesDraft(e.target.value)}
                     placeholder="Ej: Los partidos se juegan en el horario asignado. Las inasistencias sin aviso..."
-                    className="w-full min-h-[180px] border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-pn-green resize-none"
+                    className="w-full min-h-[180px] border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-[#2F6FCF] resize-none"
                   />
                   {rulesDraft && (
-                    <div className="mt-3 mb-4 bg-[#F6FBF8] border border-[#CFE7DC] rounded-xl p-3">
+                    <div className="mt-3 mb-4 bg-[#F5F9FE] border border-[#C9DCF5] rounded-xl p-3">
                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-1.5">Vista previa (solo lectura)</p>
                       <RulesText text={rulesDraft} className="text-sm text-[#173A2E]"/>
                     </div>
@@ -2920,12 +2920,12 @@ export default function LigaDetailPage() {
             </div>
 
             {fxCanEdit && (
-              <div className="flex gap-3 px-6 pt-4 pb-6 flex-shrink-0" style={{ borderTop: "1px solid #F0F7F4" }}>
-                <button onClick={()=>setRulesModalOpen(false)} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
+              <div className="flex gap-3 px-6 pt-4 pb-6 flex-shrink-0" style={{ borderTop: "1px solid #EEF4FC" }}>
+                <button onClick={()=>setRulesModalOpen(false)} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
                 <button
                   onClick={saveRules}
                   disabled={savingRules || rulesDraft === (liga?.rules ?? "")}
-                  className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black disabled:opacity-40"
+                  className="flex-1 py-3 rounded-xl bg-[#2F6FCF] text-white text-sm font-black disabled:opacity-40"
                 >
                   {savingRules ? "Guardando..." : "Guardar"}
                 </button>
@@ -2940,7 +2940,7 @@ export default function LigaDetailPage() {
             <h3 className="font-black text-[#173A2E] text-lg mb-2">¿Regenerar fixture?</h3>
             <p className="text-sm text-[#5F7D72] mb-5">Se perderán todos los resultados actuales.</p>
             <div className="flex gap-3">
-              <button onClick={()=>setFxConfirmRegen(false)} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
+              <button onClick={()=>setFxConfirmRegen(false)} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
               <button onClick={fxHandleRegenerate} className="flex-1 py-3 rounded-xl bg-[#D64545] text-white text-sm font-black">Regenerar</button>
             </div>
           </div>
@@ -2952,7 +2952,7 @@ export default function LigaDetailPage() {
             <h3 className="font-black text-[#173A2E] text-lg mb-2">¿Eliminar fixture?</h3>
             <p className="text-sm text-[#5F7D72] mb-5">Esta acción es irreversible.</p>
             <div className="flex gap-3">
-              <button onClick={()=>setFxConfirmDelete(false)} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
+              <button onClick={()=>setFxConfirmDelete(false)} className="flex-1 py-3 rounded-xl bg-[#EAF2FC] border border-[#C9DCF5] text-sm font-black text-[#173A2E]">Cancelar</button>
               <button onClick={fxHandleDelete} className="flex-1 py-3 rounded-xl bg-[#D64545] text-white text-sm font-black">Eliminar</button>
             </div>
           </div>
@@ -2961,7 +2961,7 @@ export default function LigaDetailPage() {
 
       {/* Toast */}
       {toast && (
-        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-bold transition-all ${toast.ok?"bg-pn-green":"bg-red-500"}`}>
+        <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-bold transition-all ${toast.ok?"bg-[#2F6FCF]":"bg-red-500"}`}>
           {toast.ok ? <Check size={16}/> : <X size={16}/>}
           {toast.msg}
         </div>
