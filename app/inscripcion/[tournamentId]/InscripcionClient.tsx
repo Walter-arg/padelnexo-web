@@ -70,6 +70,8 @@ export default function InscripcionClient({ tournamentId }: { tournamentId: stri
   const [player2Name, setPlayer2Name] = useState("");
   const [player1Category, setPlayer1Category] = useState("");
   const [player2Category, setPlayer2Category] = useState("");
+  const [player1Email, setPlayer1Email] = useState("");
+  const [player2Email, setPlayer2Email] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [notes, setNotes] = useState("");
 
@@ -131,7 +133,13 @@ export default function InscripcionClient({ tournamentId }: { tournamentId: stri
   }
 
   const hasUnsavedChanges = Boolean(
-    player1Name.trim() || player2Name.trim() || contactPhone.trim() || notes.trim() || slots.length
+    player1Name.trim() ||
+      player2Name.trim() ||
+      contactPhone.trim() ||
+      player1Email.trim() ||
+      player2Email.trim() ||
+      notes.trim() ||
+      slots.length
   );
 
   function handleCategoryChange(nextTournamentId: string) {
@@ -177,6 +185,8 @@ export default function InscripcionClient({ tournamentId }: { tournamentId: stri
         player2Name: player2Name.trim(),
         player1Category: categoryMode === "single" ? info?.fixedCategoryA || "" : player1Category,
         player2Category: categoryMode === "single" ? info?.fixedCategoryA || "" : player2Category,
+        player1Email: player1Email.trim(),
+        player2Email: player2Email.trim(),
         contactPhone: contactPhone.trim(),
         notes: notes.trim(),
         availability,
@@ -290,6 +300,13 @@ export default function InscripcionClient({ tournamentId }: { tournamentId: stri
                     className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }}
                     placeholder="Nombre y apellido" />
                 </div>
+                <div>
+                  <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Tu email (opcional)</label>
+                  <input type="email" value={player1Email} onChange={(e) => setPlayer1Email(e.target.value)}
+                    className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }}
+                    placeholder="tu@email.com" />
+                  <p className="text-[11px] mt-1" style={{ color: "#9BB8AE" }}>Para ver el torneo en la app</p>
+                </div>
                 {categoryMode !== "single" && (
                   <div>
                     <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Tu categoría</label>
@@ -307,6 +324,13 @@ export default function InscripcionClient({ tournamentId }: { tournamentId: stri
                   <input value={player2Name} onChange={(e) => setPlayer2Name(e.target.value)}
                     className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }}
                     placeholder="Nombre y apellido" />
+                </div>
+                <div>
+                  <label className="text-xs font-bold block mb-1" style={{ color: "#5F7D72" }}>Email de tu compañero/a (opcional)</label>
+                  <input type="email" value={player2Email} onChange={(e) => setPlayer2Email(e.target.value)}
+                    className="w-full border rounded-xl px-3 py-2.5 text-sm" style={{ borderColor: "#CFE7DC" }}
+                    placeholder="compañero@email.com" />
+                  <p className="text-[11px] mt-1" style={{ color: "#9BB8AE" }}>Para ver el torneo en la app</p>
                 </div>
                 {categoryMode !== "single" && (
                   <div>

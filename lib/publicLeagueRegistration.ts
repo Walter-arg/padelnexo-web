@@ -8,10 +8,49 @@ const GET_PUBLIC_LEAGUE_INFO_URL =
 const SUBMIT_PUBLIC_LEAGUE_REGISTRATION_URL =
   "https://southamerica-east1-padelnexo-7e4d5.cloudfunctions.net/submitPublicLeagueRegistration";
 
+export type PublicLeagueFixturePlayer = {
+  id: string;
+  nombre: string;
+  apellido: string;
+  categoria: string;
+  sexo: string;
+  ladoJuego: string;
+  pairNumber: number;
+};
+
+export type PublicLeagueFixtureTeam = {
+  id: string;
+  label: string;
+  players: PublicLeagueFixturePlayer[];
+};
+
+export type PublicLeagueFixtureMatch = {
+  id: string;
+  order: number;
+  timeSlot: string;
+  scheduledAtMillis: number;
+  completedAtMillis: number;
+  teamA: PublicLeagueFixtureTeam;
+  teamB: PublicLeagueFixtureTeam;
+  result: { winner: string; score: string; reason: string; sets: { own: string; rival: string }[] };
+  replacements: Record<string, any>;
+};
+
+export type PublicLeagueFixtureRound = {
+  id: string;
+  title: string;
+  scheduleLabel: string;
+  scheduledDateMillis: number;
+  completedAtMillis: number;
+  suspensionMode: string;
+  matches: PublicLeagueFixtureMatch[];
+};
+
 export type PublicLeagueInfo = {
   id: string;
   nombre: string;
   teamType: "pair" | "individual";
+  individualSideMode: "fijo" | "libre";
   categoria: string;
   modalidadCategoria: string;
   scheduleLabel: string;
@@ -22,6 +61,10 @@ export type PublicLeagueInfo = {
   status: string;
   open: boolean;
   reason: string;
+  followEnabled: boolean;
+  scoringSettings?: Record<string, number>;
+  fixture?: { rounds: PublicLeagueFixtureRound[] };
+  players?: PublicLeagueFixturePlayer[];
 };
 
 export type PublicLeaguePlayerInput = {

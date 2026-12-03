@@ -125,6 +125,8 @@ export async function submitPublicTournamentRegistration(payload: {
   player2Name: string;
   player1Category?: string;
   player2Category?: string;
+  player1Email?: string;
+  player2Email?: string;
   contactPhone: string;
   notes: string;
   availability: PublicAvailability;
