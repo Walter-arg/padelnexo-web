@@ -9,9 +9,11 @@ import { useRouter, useParams } from "next/navigation";
 import DashboardLayout from "@/components/DashboardLayout";
 import { buildLeagueShareMessage } from "@/lib/leagueShareMessage";
 import { computePendingLinkEmailsLower } from "@/lib/leaguePlayerEmailIndex";
+import { buildStandings } from "@/lib/leagueStandings";
+import LeagueStandingsTable from "@/components/LeagueStandingsTable";
 import {
   Users, UserPlus, User as UserIcon, Trash2, ArrowLeftRight,
-  X, Save, RefreshCw, Eye, Archive, Shield,
+  X, Save, RefreshCw, Eye, Archive,
   MapPin, Clock, ChevronLeft, ChevronDown, Trophy,
   Contact, CalendarDays, Wallet, Check, MoreVertical,
   MessageSquare, Smartphone, Banknote, Search, Plus, AlertCircle, SlidersHorizontal,
@@ -723,184 +725,6 @@ function FxRoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspens
         }
         {round.byeLabels?.length>0&&<div className="px-4 py-2 text-[11px] text-[#5F7D72] italic border-t border-[#E4ECEA]">Libre: {round.byeLabels.join(", ")}</div>}
       </div>
-    </div>
-  );
-}
-
-// ── Tabla de posiciones ────────────────────────────────────────────────────
-function buildStandings(liga: any) {
-  const sc = liga.scoringSettings ?? {};
-  const pointsWin    = sc.pointsWin  ?? 3;
-  const pointsLoss   = sc.pointsLoss ?? 1;
-  const threeSetWinPenalty = sc.threeSetWinPenalty ?? 0;
-  const penaltyPts   = sc.replacementPenalty ?? 1;
-  const penaltyQuota = sc.replacementQuota   ?? 0;
-  const isInd = liga.teamType === "individual";
-
-  const table: Record<string, any> = {};
-  const init = (id: string, nombre: string) => {
-    if (!table[id]) table[id] = { id, nombre, pj:0, pg:0, pp:0, sf:0, sc2:0, gf:0, gc:0, pts:0, pen:0, reps:0 };
-  };
-  const addResult = (id: string, won: boolean, sf: number, sc2: number, gf: number, gc: number, isWO: boolean) => {
-    table[id].pj++;
-    if (isWO) {
-      if (won) { table[id].pg++; table[id].pts += sc.pointsWalkoverWin ?? pointsWin; }
-      else { table[id].pp++; }
-    } else {
-      if (won) {
-        table[id].pg++;
-        // sc2 acá es la cantidad de sets que se llevó el rival (el perdedor): si
-        // ganó justo 1, el partido se cerro en el set/tiebreak decisivo.
-        const winPoints = sc2 === 1 && threeSetWinPenalty > 0
-          ? Math.max(0, pointsWin - threeSetWinPenalty)
-          : pointsWin;
-        table[id].pts += winPoints;
-      } else {
-        table[id].pp++;
-        table[id].pts += sf * pointsLoss;
-      }
-      table[id].sf += sf; table[id].sc2 += sc2; table[id].gf += gf; table[id].gc += gc;
-    }
-  };
-
-  (liga.fixture?.rounds ?? []).forEach((round: any) => {
-    (round.matches ?? []).forEach((m: any) => {
-      // Remplazos
-      Object.keys(m.replacements ?? {}).forEach(k => {
-        const teamKey = k.startsWith("teamA") ? "teamA" : "teamB";
-        if (isInd) {
-          const playerId = k.split(":")[1];
-          if (playerId) {
-            if (!table[playerId]) {
-              const player = (m[teamKey]?.players ?? []).find((p:any) => p.id === playerId);
-              init(playerId, player ? `${player.nombre ?? ""} ${player.apellido ?? ""}`.trim() : playerId);
-            }
-            table[playerId].reps++;
-          }
-        } else {
-          const tid = m[teamKey]?.id;
-          if (tid) {
-            if (!table[tid]) init(tid, m[teamKey]?.label ?? tid);
-            table[tid].reps++;
-          }
-        }
-      });
-
-      const res = m.result;
-      if (!res?.winner || res.winner === "") return;
-
-      // Sets / games
-      let asets=0, bsets=0, ag=0, bg=0;
-      (res.sets ?? []).forEach((s: any) => {
-        const o = parseInt(s.own??"0"), r2 = parseInt(s.rival??"0");
-        if (res.winner==="teamA") { ag+=o; bg+=r2; if(o>r2)asets++; else bsets++; }
-        else { bg+=o; ag+=r2; if(o>r2)bsets++; else asets++; }
-      });
-      if (!res.sets?.length && res.score) {
-        res.score.split(" ").forEach((set: string) => {
-          const [p1,p2] = set.split("-").map(Number);
-          if(!isNaN(p1)&&!isNaN(p2)){ ag+=p1; bg+=p2; if(p1>p2)asets++; else bsets++; }
-        });
-      }
-      const isWO = res.reason==="walkover" || res.winner==="walkover";
-      const aWon = res.winner === "teamA";
-
-      if (isInd) {
-        // Liga individual: acumular por jugador (ID de Firebase, estable entre fechas)
-        const allSlots = [
-          ...(m.teamA?.players ?? []).map((p:any) => ({ p, won: aWon  })),
-          ...(m.teamB?.players ?? []).map((p:any) => ({ p, won: !aWon })),
-        ];
-        allSlots.forEach(({ p, won }) => {
-          if (!p?.id) return;
-          init(p.id, `${p.nombre ?? ""} ${p.apellido ?? ""}`.trim() || "Jugador");
-          addResult(p.id, won, won ? asets : bsets, won ? bsets : asets, won ? ag : bg, won ? bg : ag, isWO);
-        });
-      } else {
-        // Liga por parejas: acumular por equipo (pair-team-N, estable)
-        const aId = m.teamA?.id ?? "A";
-        const bId = m.teamB?.id ?? "B";
-        init(aId, m.teamA?.label ?? "A");
-        init(bId, m.teamB?.label ?? "B");
-        addResult(aId,  aWon, asets, bsets, ag, bg, isWO);
-        addResult(bId, !aWon, bsets, asets, bg, ag, isWO);
-      }
-    });
-  });
-
-  Object.values(table).forEach((row: any) => {
-    if (row.reps > penaltyQuota) {
-      row.pen = (row.reps - penaltyQuota) * penaltyPts;
-      row.pts = Math.max(0, row.pts - row.pen);
-    }
-  });
-
-  return Object.values(table).sort((a: any, b: any) =>
-    b.pts - a.pts ||
-    (b.sf - b.sc2) - (a.sf - a.sc2) ||
-    b.sf - a.sf ||
-    (b.gf - b.gc) - (a.gf - a.gc) ||
-    (a.nombre ?? "").localeCompare(b.nombre ?? "")
-  );
-}
-
-function StandingsTable({rows}: {rows:any[]}) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm" style={{minWidth: 540}}>
-        <thead>
-          <tr className="text-xs font-bold uppercase" style={{borderBottom:"2px solid #CFE7DC", color:"#5F7D72"}}>
-            <th className="pl-5 pr-3 py-3 text-left w-8">#</th>
-            <th className="px-2 py-3 text-left">Nombre</th>
-            <th className="px-2 py-3 text-center w-12" style={{color:"#086847"}}>Pts</th>
-            <th className="px-2 py-3 text-center w-10">R</th>
-            <th className="px-2 py-3 text-center w-10">PJ</th>
-            <th className="px-2 py-3 text-center w-10">PG</th>
-            <th className="px-2 py-3 text-center w-10">PP</th>
-            <th className="px-2 py-3 text-center w-10">SF</th>
-            <th className="px-2 py-3 text-center w-10">SC</th>
-            <th className="px-2 py-3 text-center w-12">DIF</th>
-            <th className="pr-5 pl-2 py-3 text-center w-12">DG</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r,i)=>{
-            const dif = (r.sf??0) - (r.sc2??0);
-            const dg  = (r.gf??0) - (r.gc??0);
-            const isFirst = i === 0;
-            return (
-              <tr
-                key={r.id ?? i}
-                style={{
-                  borderBottom: "1px solid #F0F7F4",
-                  background: isFirst ? "rgba(11,132,87,0.06)" : undefined,
-                }}
-              >
-                <td className="pl-5 pr-3 py-3 text-xs font-black" style={{color:"#5F7D72"}}>{i+1}</td>
-                <td className="px-2 py-3 font-semibold text-sm" style={{color: isFirst ? "#0B8457" : "#173A2E"}}>
-                  {isFirst && <Shield size={11} className="inline mr-1.5" style={{color:"#0B8457"}}/>}
-                  {r.nombre}
-                </td>
-                <td className="px-2 py-3 text-center font-black text-base" style={{color:"#086847"}}>{r.pts}</td>
-                <td className="px-2 py-3 text-center text-xs font-semibold" style={{color: (r.reps??0)>0 ? "#D97706" : "#5F7D72"}}>
-                  {r.reps ?? 0}
-                </td>
-                <td className="px-2 py-3 text-center text-xs" style={{color:"#5F7D72"}}>{r.pj}</td>
-                <td className="px-2 py-3 text-center text-xs font-semibold" style={{color:"#0B8457"}}>{r.pg}</td>
-                <td className="px-2 py-3 text-center text-xs" style={{color:"#E87070"}}>{r.pp}</td>
-                <td className="px-2 py-3 text-center text-xs" style={{color:"#5F7D72"}}>{r.sf}</td>
-                <td className="px-2 py-3 text-center text-xs" style={{color:"#5F7D72"}}>{r.sc2}</td>
-                <td className="px-2 py-3 text-center text-xs font-semibold" style={{color: dif>0?"#0B8457":dif<0?"#E87070":"#5F7D72"}}>
-                  {dif>0?`+${dif}`:dif}
-                </td>
-                <td className="pr-5 pl-2 py-3 text-center text-xs font-semibold" style={{color: dg>0?"#0B8457":dg<0?"#E87070":"#5F7D72"}}>
-                  {dg>0?`+${dg}`:dg}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -2370,12 +2194,12 @@ export default function LigaDetailPage() {
                                   <div className="px-5 py-3 font-black" style={{color:"#173A2E", background:"#F6FBF8", borderBottom:"1px solid #CFE7DC", fontSize:15}}>
                                     {lado==="drive"?"Drive":"Revés"}
                                   </div>
-                                  <StandingsTable rows={rows}/>
+                                  <LeagueStandingsTable rows={rows}/>
                                 </div>
                               );
                             })
                           : <div className="rounded-[22px] overflow-hidden" style={{border:"1px solid #CFE7DC", background:"#fff"}}>
-                              <StandingsTable rows={standings}/>
+                              <LeagueStandingsTable rows={standings}/>
                             </div>
                         }
                         <div className="mt-4 rounded-2xl px-5 py-4" style={{background:"#F6FBF8", border:"1px solid #CFE7DC"}}>
