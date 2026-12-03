@@ -127,7 +127,7 @@ type LeagueForm = ReturnType<typeof defaultForm>;
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-3xl border border-gray-100 p-6 shadow-sm">
-      <p className="text-[10px] font-black text-pn-green uppercase tracking-widest mb-5">{title}</p>
+      <p className="text-[10px] font-black text-[#2F6FCF] uppercase tracking-widest mb-5">{title}</p>
       {children}
     </div>
   );
@@ -165,7 +165,7 @@ function SegControl({
           onClick={() => onChange(o.value)}
           className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${
             value === o.value
-              ? "bg-pn-dark text-white shadow-sm"
+              ? "bg-[#1F4F9E] text-white shadow-sm"
               : "text-gray-500 hover:text-gray-700"
           }`}
         >
@@ -194,23 +194,23 @@ function RadioCards({
           onClick={() => onChange(o.value)}
           className={`flex items-center justify-between rounded-2xl border p-4 text-left transition-all ${
             value === o.value
-              ? "bg-pn-mint border-pn-green"
+              ? "bg-[#E8F0FC] border-[#2F6FCF]"
               : "bg-gray-50 border-gray-200 hover:border-gray-300"
           }`}
         >
           <div>
-            <div className={`text-sm font-bold ${value === o.value ? "text-pn-dark" : "text-pn-navy"}`}>
+            <div className={`text-sm font-bold ${value === o.value ? "text-[#1F4F9E]" : "text-pn-navy"}`}>
               {o.label}
             </div>
             <div className="text-xs text-gray-500 mt-0.5">{o.desc}</div>
           </div>
           <div
             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ml-3 ${
-              value === o.value ? "border-pn-dark" : "border-gray-300"
+              value === o.value ? "border-[#1F4F9E]" : "border-gray-300"
             }`}
           >
             {value === o.value && (
-              <div className="w-2.5 h-2.5 rounded-full bg-pn-dark" />
+              <div className="w-2.5 h-2.5 rounded-full bg-[#1F4F9E]" />
             )}
           </div>
         </button>
@@ -240,7 +240,7 @@ function Toggle({
         type="button"
         onClick={() => onChange(!checked)}
         className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ml-4 ${
-          checked ? "bg-pn-green" : "bg-gray-300"
+          checked ? "bg-[#2F6FCF]" : "bg-gray-300"
         }`}
       >
         <div
@@ -301,7 +301,7 @@ function ChipPair({
           onClick={() => onChange(o.v)}
           className={`flex-1 py-1.5 rounded-xl text-xs font-bold border transition-all ${
             value === o.v
-              ? "bg-pn-dark border-pn-dark text-white"
+              ? "bg-[#1F4F9E] border-[#1F4F9E] text-white"
               : "border-gray-200 text-gray-500 bg-gray-50"
           }`}
         >
@@ -621,7 +621,7 @@ export default function NuevaLigaPage() {
     return (
       <DashboardLayout title="Nueva liga">
         <div className="flex justify-center py-20">
-          <div className="w-8 h-8 border-4 border-pn-green border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-[#2F6FCF] border-t-transparent rounded-full animate-spin" />
         </div>
       </DashboardLayout>
     );
@@ -658,7 +658,7 @@ export default function NuevaLigaPage() {
                 onChange={(e) => set("nombre", e.target.value)}
                 placeholder="Ej. Clausura Zona Centro"
                 maxLength={40}
-                className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.nombre ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-pn-green"}`}
+                className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.nombre ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-[#2F6FCF]"}`}
               />
               <FieldError msg={errors.nombre} />
             </div>
@@ -671,7 +671,7 @@ export default function NuevaLigaPage() {
                   <select
                     value={form.complejoNombre}
                     onChange={(e) => set("complejoNombre", e.target.value)}
-                    className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white transition-all ${errors.complejoNombre ? "border-red-300" : "border-gray-200 focus:border-pn-green"}`}
+                    className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white transition-all ${errors.complejoNombre ? "border-red-300" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                   >
                     <option value="">Seleccioná un complejo</option>
                     {complejos.map((c: any) => (
@@ -693,7 +693,7 @@ export default function NuevaLigaPage() {
                   value={form.complejoNombre}
                   onChange={(e) => set("complejoNombre", e.target.value)}
                   placeholder="Nombre del complejo"
-                  className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.complejoNombre ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-pn-green"}`}
+                  className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.complejoNombre ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                 />
               )}
               <FieldError msg={errors.complejoNombre} />
@@ -775,7 +775,7 @@ export default function NuevaLigaPage() {
                   <select
                     value={form.fixedCategoryA}
                     onChange={(e) => set("fixedCategoryA", e.target.value)}
-                    className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white transition-all ${errors.fixedCategoryA ? "border-red-300" : "border-gray-200 focus:border-pn-green"}`}
+                    className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white transition-all ${errors.fixedCategoryA ? "border-red-300" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                   >
                     <option value="">Seleccioná una categoría</option>
                     {CATEGORIES.map((c) => <option key={c.label} value={c.label}>{c.label}</option>)}
@@ -795,7 +795,7 @@ export default function NuevaLigaPage() {
                         set("sumTarget", e.target.value);
                         set("fixedCategoryB", "");
                       }}
-                      className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white transition-all ${errors.sumTarget ? "border-red-300" : "border-gray-200 focus:border-pn-green"}`}
+                      className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white transition-all ${errors.sumTarget ? "border-red-300" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                     >
                       <option value="">Seleccioná suma</option>
                       {SUM_TARGETS.map((t) => <option key={t} value={t}>Suma {t}</option>)}
@@ -815,7 +815,7 @@ export default function NuevaLigaPage() {
                             set("fixedCategoryA", e.target.value);
                             set("fixedCategoryB", "");
                           }}
-                          className={`w-full border rounded-2xl px-3 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white ${errors.fixedCategoryA ? "border-red-300" : "border-gray-200 focus:border-pn-green"}`}
+                          className={`w-full border rounded-2xl px-3 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white ${errors.fixedCategoryA ? "border-red-300" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                         >
                           <option value="">—</option>
                           {CATEGORIES.map((c) => <option key={c.label} value={c.label}>{c.label}</option>)}
@@ -830,7 +830,7 @@ export default function NuevaLigaPage() {
                           value={form.fixedCategoryB}
                           onChange={(e) => set("fixedCategoryB", e.target.value)}
                           disabled={!form.fixedCategoryA || secondCatOptions.length === 0}
-                          className={`w-full border rounded-2xl px-3 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white disabled:opacity-40 disabled:cursor-not-allowed ${errors.fixedCategoryB ? "border-red-300" : "border-gray-200 focus:border-pn-green"}`}
+                          className={`w-full border rounded-2xl px-3 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 bg-white disabled:opacity-40 disabled:cursor-not-allowed ${errors.fixedCategoryB ? "border-red-300" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                         >
                           <option value="">—</option>
                           {secondCatOptions.map((c) => <option key={c.label} value={c.label}>{c.label}</option>)}
@@ -862,7 +862,7 @@ export default function NuevaLigaPage() {
                     onClick={() => set("scheduleMode", o.value as any)}
                     className={`flex-1 py-2.5 px-3 rounded-2xl border text-sm font-bold transition-all ${
                       form.scheduleMode === o.value
-                        ? "bg-pn-dark border-pn-dark text-white"
+                        ? "bg-[#1F4F9E] border-[#1F4F9E] text-white"
                         : "bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300"
                     }`}
                   >
@@ -885,7 +885,7 @@ export default function NuevaLigaPage() {
                       title={d.full}
                       className={`px-3.5 py-2 rounded-xl border text-xs font-bold transition-all ${
                         form.dayKey === d.value
-                          ? "bg-pn-dark border-pn-dark text-white"
+                          ? "bg-[#1F4F9E] border-[#1F4F9E] text-white"
                           : "bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300"
                       }`}
                     >
@@ -909,7 +909,7 @@ export default function NuevaLigaPage() {
                   <button
                     type="button"
                     onClick={addTimeSlot}
-                    className="flex items-center gap-1 text-xs font-bold text-pn-green hover:text-pn-dark transition-colors"
+                    className="flex items-center gap-1 text-xs font-bold text-[#2F6FCF] hover:text-[#1F4F9E] transition-colors"
                   >
                     <Plus size={13} /> Agregar
                   </button>
@@ -922,7 +922,7 @@ export default function NuevaLigaPage() {
                       type="time"
                       value={slot}
                       onChange={(e) => updateTimeSlot(idx, e.target.value)}
-                      className="flex-1 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-pn-green focus:ring-2 focus:ring-pn-green/20 transition-all"
+                      className="flex-1 border border-gray-200 rounded-2xl px-4 py-2.5 text-sm text-pn-navy focus:outline-none focus:border-[#2F6FCF] focus:ring-2 focus:ring-pn-green/20 transition-all"
                     />
                     <button
                       type="button"
@@ -975,7 +975,7 @@ export default function NuevaLigaPage() {
                   value={form.minPlayersCount}
                   onChange={(e) => updatePlayersCount(e.target.value)}
                   placeholder={form.teamType === "pair" ? "8" : "16"}
-                  className="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:border-pn-green focus:ring-2 focus:ring-pn-green/20 transition-all"
+                  className="w-full border border-gray-200 rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:border-[#2F6FCF] focus:ring-2 focus:ring-pn-green/20 transition-all"
                 />
               </div>
               <div data-field-error={errors.roundsCount || undefined}>
@@ -986,7 +986,7 @@ export default function NuevaLigaPage() {
                   value={form.roundsCount}
                   onChange={(e) => set("roundsCount", e.target.value.replace(/\D/g, ""))}
                   placeholder="7"
-                  className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.roundsCount ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-pn-green"}`}
+                  className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.roundsCount ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                 />
                 <FieldError msg={errors.roundsCount} />
               </div>
@@ -1010,7 +1010,7 @@ export default function NuevaLigaPage() {
                     onClick={() => set("registrationFeeEnabled", o.value)}
                     className={`flex-1 py-2.5 px-3 rounded-2xl border text-sm font-bold transition-all ${
                       form.registrationFeeEnabled === o.value
-                        ? "bg-pn-dark border-pn-dark text-white"
+                        ? "bg-[#1F4F9E] border-[#1F4F9E] text-white"
                         : "bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300"
                     }`}
                   >
@@ -1028,7 +1028,7 @@ export default function NuevaLigaPage() {
                     value={form.registrationFeeAmount}
                     onChange={(e) => set("registrationFeeAmount", sanitizeDecimal(e.target.value))}
                     placeholder="0.00"
-                    className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.registrationFeeAmount ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-pn-green"}`}
+                    className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.registrationFeeAmount ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-[#2F6FCF]"}`}
                   />
                   <FieldError msg={errors.registrationFeeAmount} />
                 </div>
@@ -1044,7 +1044,7 @@ export default function NuevaLigaPage() {
                 value={form.roundPricePerPlayer}
                 onChange={(e) => set("roundPricePerPlayer", sanitizeDecimal(e.target.value))}
                 placeholder="0.00"
-                className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.roundPricePerPlayer ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-pn-green"}`}
+                className={`w-full border rounded-2xl px-4 py-3 text-sm text-pn-navy focus:outline-none focus:ring-2 focus:ring-pn-green/20 transition-all ${errors.roundPricePerPlayer ? "border-red-300 bg-red-50" : "border-gray-200 focus:border-[#2F6FCF]"}`}
               />
               <FieldError msg={errors.roundPricePerPlayer} />
             </div>
@@ -1064,7 +1064,7 @@ export default function NuevaLigaPage() {
                   onClick={() => set("manualApprovalEnabled", o.value)}
                   className={`flex-1 py-2.5 px-3 rounded-2xl border text-sm font-bold transition-all ${
                     form.manualApprovalEnabled === o.value
-                      ? "bg-pn-dark border-pn-dark text-white"
+                      ? "bg-[#1F4F9E] border-[#1F4F9E] text-white"
                       : "bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300"
                   }`}
                 >
@@ -1087,7 +1087,7 @@ export default function NuevaLigaPage() {
               className="w-full flex items-center justify-between px-6 py-5 hover:bg-gray-50 transition-colors text-left"
             >
               <div className="flex items-center gap-2.5">
-                <Settings size={15} className="text-pn-green" />
+                <Settings size={15} className="text-[#2F6FCF]" />
                 <span className="text-sm font-black text-pn-navy">Configuración adicional</span>
                 <span className="text-xs text-gray-400 font-normal">Sets, puntuación, reemplazos</span>
               </div>
@@ -1121,7 +1121,7 @@ export default function NuevaLigaPage() {
                         <input
                           type="number" min={1} value={form.singleSetPointsToWin}
                           onChange={(e) => set("singleSetPointsToWin", parseInt(e.target.value) || 6)}
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-pn-navy focus:outline-none focus:border-pn-green bg-white"
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-pn-navy focus:outline-none focus:border-[#2F6FCF] bg-white"
                         />
                       </div>
                       <div>
@@ -1143,7 +1143,7 @@ export default function NuevaLigaPage() {
                         <input
                           type="number" min={1} value={form.superTieBreakPointsToWin}
                           onChange={(e) => set("superTieBreakPointsToWin", parseInt(e.target.value) || 11)}
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-pn-navy focus:outline-none focus:border-pn-green bg-white"
+                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm text-pn-navy focus:outline-none focus:border-[#2F6FCF] bg-white"
                         />
                       </div>
                       <div>
@@ -1215,7 +1215,7 @@ export default function NuevaLigaPage() {
                           onClick={() => set("replacementPenaltyMode", o.v as "individual" | "pair")}
                           className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all ${
                             form.replacementPenaltyMode === o.v
-                              ? "bg-pn-dark border-pn-dark text-white"
+                              ? "bg-[#1F4F9E] border-[#1F4F9E] text-white"
                               : "border-gray-200 text-gray-500 bg-gray-50"
                           }`}
                         >
@@ -1241,7 +1241,7 @@ export default function NuevaLigaPage() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full bg-pn-green hover:bg-pn-dark text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-pn-green/20 disabled:opacity-60 text-base"
+            className="w-full bg-[#2F6FCF] hover:bg-[#1F4F9E] text-white font-black py-4 rounded-2xl transition-all shadow-lg shadow-pn-green/20 disabled:opacity-60 text-base"
           >
             {saving ? "Creando liga..." : "Crear liga"}
           </button>
