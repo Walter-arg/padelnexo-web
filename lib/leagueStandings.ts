@@ -34,6 +34,40 @@ export function buildStandings(liga: any): StandingsRow[] {
   const init = (id: string, nombre: string) => {
     if (!table[id]) table[id] = { id, nombre, pj:0, pg:0, pp:0, sf:0, sc2:0, gf:0, gc:0, pts:0, pen:0, reps:0 };
   };
+  const formatPlayerShortName = (p: any) => {
+    const firstName = String(p?.nombre ?? "").trim();
+    const lastName = String(p?.apellido ?? "").trim();
+    if (lastName && firstName) return `${lastName} ${firstName.charAt(0).toUpperCase()}.`;
+    return firstName || "Jugador";
+  };
+
+  // Precargar a todos los jugadores/parejas inscriptos en la liga, aunque
+  // todavia no jugaron ningun partido con resultado cargado: antes, el
+  // jugador o la pareja solo aparecia en la tabla una vez que su primer
+  // partido tenia un resultado reportado, asi que con una sola fecha
+  // jugada la tabla publica mostraba unicamente a esos 2 (o 2 parejas) en
+  // vez de a todos los inscriptos con 0 puntos.
+  const rosterPlayers: any[] = Array.isArray(liga.players) ? liga.players : [];
+  if (isInd) {
+    rosterPlayers.forEach((p) => {
+      if (!p?.id) return;
+      init(p.id, formatPlayerShortName(p));
+    });
+  } else {
+    const pairs: Record<number, any[]> = {};
+    rosterPlayers.forEach((p) => {
+      const pairNumber = Number(p?.pairNumber || 0);
+      if (pairNumber > 0) {
+        (pairs[pairNumber] ??= []).push(p);
+      }
+    });
+    Object.entries(pairs).forEach(([pairNumber, teamPlayers]) => {
+      if (teamPlayers.length < 2) return;
+      const id = `pair-team-${pairNumber}`;
+      const label = teamPlayers.slice(0, 2).map(formatPlayerShortName).filter(Boolean).join(" / ");
+      init(id, label || id);
+    });
+  }
   const addResult = (id: string, won: boolean, sf: number, sc2: number, gf: number, gc: number, isWO: boolean) => {
     table[id].pj++;
     if (isWO) {

@@ -115,6 +115,64 @@ test("buildStandings: penaliza reemplazos por encima de la cuota permitida", () 
   assert.equal(teamA?.pts, 2); // 3 (ganador) - 1 (penalizacion)
 });
 
+test("buildStandings: liga por parejas, las parejas sin partidos jugados tambien aparecen en la tabla", () => {
+  const liga = {
+    teamType: "pair",
+    scoringSettings: { pointsWin: 3, pointsLoss: 1 },
+    players: [
+      { id: "p1", nombre: "Ana", apellido: "Diaz", pairNumber: 1 },
+      { id: "p2", nombre: "Luz", apellido: "Perez", pairNumber: 1 },
+      { id: "p3", nombre: "Mia", apellido: "Ruiz", pairNumber: 2 },
+      { id: "p4", nombre: "Lia", apellido: "Sosa", pairNumber: 2 },
+      { id: "p5", nombre: "Noa", apellido: "Vera", pairNumber: 3 },
+      { id: "p6", nombre: "Zoe", apellido: "Diaz", pairNumber: 3 },
+    ],
+    fixture: {
+      rounds: [
+        { matches: [buildPairMatch("pair-team-1", "pair-team-2", "teamA", [{ own: "6", rival: "2" }, { own: "6", rival: "3" }])] },
+      ],
+    },
+  };
+
+  const rows = buildStandings(liga);
+
+  assert.equal(rows.length, 3);
+  assert.ok(rows.find((r) => r.id === "pair-team-3"));
+  assert.equal(rows.find((r) => r.id === "pair-team-3")?.pts, 0);
+  assert.equal(rows.find((r) => r.id === "pair-team-3")?.pj, 0);
+});
+
+test("buildStandings: liga individual, los jugadores sin partidos jugados tambien aparecen en la tabla", () => {
+  const liga = {
+    teamType: "individual",
+    scoringSettings: { pointsWin: 3, pointsLoss: 1 },
+    players: [
+      { id: "p1", nombre: "Ana", apellido: "Diaz" },
+      { id: "p2", nombre: "Luz", apellido: "Perez" },
+      { id: "p3", nombre: "Mia", apellido: "Ruiz" },
+    ],
+    fixture: {
+      rounds: [
+        {
+          matches: [
+            {
+              teamA: { players: [{ id: "p1", nombre: "Ana", apellido: "Diaz" }] },
+              teamB: { players: [{ id: "p2", nombre: "Luz", apellido: "Perez" }] },
+              result: { winner: "teamA", sets: [{ own: "6", rival: "1" }, { own: "6", rival: "2" }] },
+            },
+          ],
+        },
+      ],
+    },
+  };
+
+  const rows = buildStandings(liga);
+
+  assert.equal(rows.length, 3);
+  assert.equal(rows.find((r) => r.id === "p3")?.pts, 0);
+  assert.equal(rows.find((r) => r.id === "p3")?.pj, 0);
+});
+
 test("buildStandings: partidos sin resultado todavia no suman nada", () => {
   const liga = {
     teamType: "pair",
