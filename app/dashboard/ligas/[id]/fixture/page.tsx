@@ -130,6 +130,202 @@ function isMatchCompleted(match: MatchData): boolean {
   return Boolean(match.result?.winner);
 }
 
+// ── Suspensión / reprogramación de fechas y partidos ────────────────────────
+// Mismo modelo que la app (LeagueFixtureScreen.js): sin el scope "todas mis
+// ligas de este dia", que acá queda acotado solo a esta liga.
+const SUSPENSION_REASONS = [
+  { value: "weather", label: "Inclemencia climática" },
+  { value: "holiday", label: "Feriado" },
+  { value: "technical", label: "Problema técnico" },
+  { value: "other", label: "Otros motivos" },
+];
+const SUSPENSION_SCOPES = {
+  LEAGUE_ROUND: "league_round",
+  SELECTED_MATCHES: "selected_matches",
+};
+
+const TIME_VALUE_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+function isValidTimeValue(value = ""): boolean {
+  return TIME_VALUE_REGEX.test(String(value ?? "").trim());
+}
+
+function normalizeDateStartMillis(value = 0): number {
+  if (!value) return 0;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 0;
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+function addDaysToDateMillis(value = 0, days = 0): number {
+  if (!value) return 0;
+  const date = new Date(value);
+  date.setDate(date.getDate() + days);
+  return normalizeDateStartMillis(date.getTime());
+}
+
+function combineDateAndTimeMillis(dateMillis = 0, timeSlot = ""): number {
+  if (!dateMillis) return 0;
+  const date = new Date(dateMillis);
+  if (Number.isNaN(date.getTime())) return 0;
+  const normalizedTime = isValidTimeValue(timeSlot) ? String(timeSlot).trim() : "19:00";
+  const [hours, minutes] = normalizedTime.split(":").map(part => Number.parseInt(part, 10));
+  date.setHours(hours, minutes, 0, 0);
+  return date.getTime();
+}
+
+function formatDayLabel(value = 0): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("es-AR", { weekday: "short" });
+}
+
+// Fecha efectiva del partido: la propia si fue reprogramado individualmente,
+// si no la de la ronda (también reprogramable), si no la fecha base de la ronda.
+function getMatchScheduleDateMillis(match: MatchData, round: RoundData): number {
+  return match?.rescheduledDateMillis || round?.rescheduledDateMillis || round?.scheduledDateMillis || 0;
+}
+
+// Orden cronológico real (fecha + hora), no solo la hora: dos partidos de la
+// misma ronda pueden terminar en días distintos si alguno se reprogramó
+// individualmente.
+function getMatchScheduleSortValue(match: MatchData, round: RoundData): number {
+  const dateMillis = getMatchScheduleDateMillis(match, round);
+  if (!dateMillis) return Number.MAX_SAFE_INTEGER;
+  return combineDateAndTimeMillis(dateMillis, match?.timeSlot);
+}
+
+function sortMatchesByTime(matches: MatchData[] = [], round: RoundData): MatchData[] {
+  return [...matches]
+    .map((match, index) => ({ match, index }))
+    .sort((a, b) => {
+      const diff = getMatchScheduleSortValue(a.match, round) - getMatchScheduleSortValue(b.match, round);
+      return diff || a.index - b.index;
+    })
+    .map(({ match }, index) => ({ ...match, order: index + 1 }));
+}
+
+function getPendingMatchesForRound(round: RoundData | null | undefined): MatchData[] {
+  return (round?.matches ?? []).filter(match => !isMatchCompleted(match));
+}
+
+function clearMatchSuspensionData(match: MatchData): MatchData {
+  return { ...match, suspendedAtMillis: 0, suspensionReason: "", suspensionMode: "", rescheduledDateMillis: 0 };
+}
+
+function hasRoundSuspensionData(round: { suspensionMode?: string; suspendedAtMillis?: number; suspensionReason?: string; rescheduledDateMillis?: number; matches?: MatchData[] } | null | undefined): boolean {
+  const matches = round?.matches ?? [];
+  return Boolean(
+    round?.suspensionMode || round?.suspendedAtMillis || round?.suspensionReason || round?.rescheduledDateMillis ||
+    matches.some(match => match?.suspensionMode || match?.suspendedAtMillis || match?.suspensionReason || match?.rescheduledDateMillis)
+  );
+}
+
+function clearRoundSuspensionData(round: RoundData): RoundData {
+  return {
+    ...round,
+    suspendedAtMillis: 0,
+    suspensionReason: "",
+    suspensionMode: "",
+    rescheduledDateMillis: 0,
+    matches: (round.matches ?? []).map(clearMatchSuspensionData),
+  };
+}
+
+function shouldClearWholeRoundSuspension(round: RoundData | null | undefined): boolean {
+  const hasRoundLevelData = Boolean(
+    round?.suspensionMode || round?.suspendedAtMillis || round?.suspensionReason || round?.rescheduledDateMillis
+  );
+  const suspendedMatchesCount = (round?.matches ?? []).filter(match => hasRoundSuspensionData({ matches: [match] })).length;
+  return hasRoundLevelData || suspendedMatchesCount > 1;
+}
+
+function getRoundSuspensionReason(round: RoundData): string {
+  const suspendedMatch = (round.matches ?? []).find(match => match?.suspensionReason);
+  return round.suspensionReason || suspendedMatch?.suspensionReason || "other";
+}
+
+function buildSuspendedMatch(match: MatchData, reasonValue: string, rescheduledDateMillis = 0, suspensionMode = "next_week"): MatchData {
+  return {
+    ...match,
+    scheduledAtMillis: rescheduledDateMillis
+      ? combineDateAndTimeMillis(rescheduledDateMillis, match.timeSlot)
+      : match.scheduledAtMillis,
+    suspendedAtMillis: Date.now(),
+    suspensionReason: reasonValue,
+    suspensionMode,
+    rescheduledDateMillis,
+  };
+}
+
+function buildSuspendedRound(
+  round: RoundData,
+  matchIds: string[],
+  reasonValue: string,
+  rescheduledDateMillis = 0,
+  suspensionMode = "next_week",
+  markRound = false
+): RoundData {
+  const selectedIds = new Set(matchIds);
+  const nextRescheduledDateMillis =
+    rescheduledDateMillis || (suspensionMode === "next_week" ? addDaysToDateMillis(round.scheduledDateMillis, 7) : 0);
+  const nextMatches = (round.matches ?? []).map(match => {
+    const shouldSuspend = selectedIds.has(match.id) && !isMatchCompleted(match);
+    return shouldSuspend
+      ? buildSuspendedMatch(match, reasonValue, nextRescheduledDateMillis, suspensionMode)
+      : match;
+  });
+  const suspendedCount = nextMatches.filter(
+    match => match.suspensionMode === suspensionMode && match.suspensionReason === reasonValue
+  ).length;
+
+  return {
+    ...round,
+    ...(markRound && suspendedCount
+      ? {
+          suspendedAtMillis: Date.now(),
+          suspensionReason: reasonValue,
+          suspensionMode: "suspended",
+          rescheduledDateMillis: nextRescheduledDateMillis,
+        }
+      : {}),
+    matches: nextMatches,
+  };
+}
+
+function shiftRoundScheduleByDays(round: RoundData, days = 7): RoundData {
+  const nextScheduledDateMillis = addDaysToDateMillis(round.scheduledDateMillis, days);
+  if (!nextScheduledDateMillis) return round;
+  return {
+    ...round,
+    scheduledDateMillis: nextScheduledDateMillis,
+    matches: (round.matches ?? []).map(match => ({
+      ...match,
+      scheduledAtMillis: combineDateAndTimeMillis(nextScheduledDateMillis, match.timeSlot),
+    })),
+  };
+}
+
+function shiftFutureRoundsAfter(rounds: RoundData[], roundId: string, days = 7): RoundData[] {
+  const targetIndex = rounds.findIndex(round => round.id === roundId);
+  if (targetIndex < 0) return rounds;
+  return rounds.map((round, index) => (index > targetIndex ? shiftRoundScheduleByDays(round, days) : round));
+}
+
+function getDateAfterLastFixtureRound(rounds: RoundData[], fallbackMillis = 0): number {
+  const dateMillisList = rounds.flatMap(round => [
+    normalizeDateStartMillis(round?.scheduledDateMillis || 0),
+    normalizeDateStartMillis(round?.rescheduledDateMillis || 0),
+    ...(round?.matches ?? []).flatMap(match => [
+      normalizeDateStartMillis(match?.scheduledAtMillis || 0),
+      normalizeDateStartMillis(match?.rescheduledDateMillis || 0),
+    ]),
+  ]);
+  const lastDateMillis = dateMillisList.reduce((currentMax, dateMillis) => (dateMillis > currentMax ? dateMillis : currentMax), 0);
+  return addDaysToDateMillis(lastDateMillis || fallbackMillis, 7);
+}
+
 // Intercambia las parejas de dos partidos de la MISMA fecha (misma ronda).
 // "selection"/"target" identifican partido + lado (teamA/teamB) a cambiar.
 function buildFixtureWithSwappedTeams(
@@ -371,80 +567,246 @@ function ResultModal({ match, matchFormat, onClose, onSave }: { match: MatchData
 }
 
 // ── SuspensionModal ────────────────────────────────────────────────────────
-function SuspensionModal({ round, onClose, onApply }: { round: RoundData; onClose: () => void; onApply: (data: any) => void }) {
-  const [step, setStep] = useState(0);
-  const [scope, setScope] = useState("league_round");
-  const [mode, setMode] = useState("suspended");
-  const [reason, setReason] = useState("weather");
-  const isSuspended = round.suspendedAtMillis && round.suspendedAtMillis > 0;
+// Mismo flujo que la app: pantalla inicial (configurar / retomar / quitar),
+// luego scope → (si son partidos puntuales) selección de partidos → motivo →
+// cuándo se juega. `initialScope`/`initialMatchIds` permiten abrir directo en
+// el paso de partido puntual desde el menú de un partido individual.
+function SuspensionModal({ round, allRounds, initialScope, initialMatchIds, initialRetaking = false, onClose, onApply }: {
+  round: RoundData;
+  allRounds: RoundData[];
+  initialScope?: string;
+  initialMatchIds?: string[];
+  initialRetaking?: boolean;
+  onClose: () => void;
+  onApply: (data: any) => void;
+}) {
+  const pendingMatches = getPendingMatchesForRound(round);
+  const roundHasSuspension = hasRoundSuspensionData(round);
 
-  if (step === 0) return (
+  const [flowStarted, setFlowStarted] = useState(Boolean(initialScope) || initialRetaking);
+  const [retaking, setRetaking] = useState(initialRetaking);
+  const [scope, setScope] = useState<string>(initialScope ?? SUSPENSION_SCOPES.LEAGUE_ROUND);
+  const [selectedMatchIds, setSelectedMatchIds] = useState<string[]>(
+    initialMatchIds ?? pendingMatches.map(match => match.id)
+  );
+  const [reason, setReason] = useState<string>(initialRetaking ? getRoundSuspensionReason(round) : "");
+  const [manualDate, setManualDate] = useState("");
+
+  function selectScope(nextScope: string) {
+    setScope(nextScope);
+    setReason("");
+    setSelectedMatchIds(nextScope === SUSPENSION_SCOPES.SELECTED_MATCHES ? [] : pendingMatches.map(match => match.id));
+  }
+
+  function toggleMatch(matchId: string) {
+    setSelectedMatchIds(current =>
+      current.includes(matchId) ? current.filter(id => id !== matchId) : [...current, matchId]
+    );
+  }
+
+  function retake() {
+    setRetaking(true);
+    setFlowStarted(true);
+    setScope(SUSPENSION_SCOPES.LEAGUE_ROUND);
+    setSelectedMatchIds(pendingMatches.map(match => match.id));
+    setReason(getRoundSuspensionReason(round));
+  }
+
+  const canChooseReason = Boolean(scope) && (scope !== SUSPENSION_SCOPES.SELECTED_MATCHES || selectedMatchIds.length > 0);
+  const canApply = Boolean(reason) && canChooseReason;
+
+  function apply(mode: string, rescheduledDateMillis = 0) {
+    const matchIds = scope === SUSPENSION_SCOPES.SELECTED_MATCHES ? selectedMatchIds : pendingMatches.map(match => match.id);
+    if (!matchIds.length || !canApply) return;
+    onApply({ scope, matchIds, reason, mode, rescheduledDateMillis, markRound: scope === SUSPENSION_SCOPES.LEAGUE_ROUND });
+  }
+
+  if (!flowStarted) {
+    return (
+      <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
+        <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-black text-[#086847] text-lg">{round.title ?? `Fecha ${round.number}`}</h3>
+            <button onClick={onClose}><X size={18} className="text-[#5F7D72]" /></button>
+          </div>
+          <div className="flex flex-col gap-2">
+            <button onClick={() => setFlowStarted(true)} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#FFF3E3] border border-[#E8C58E] text-sm font-black text-[#8A5A2B] text-left">
+              <AlertCircle size={16} className="flex-shrink-0 text-[#D68A2D]" />Suspender o reprogramar
+            </button>
+            {roundHasSuspension && (
+              <button onClick={retake} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#176B5B] text-left">
+                <Check size={16} className="flex-shrink-0" />Retomar fecha suspendida
+              </button>
+            )}
+            {roundHasSuspension && (
+              <button onClick={() => onApply({ remove: true })} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#FFF1F1] border border-[#F2C4C4] text-sm font-black text-[#D64545] text-left">
+                <X size={16} className="flex-shrink-0" />Quitar suspensión
+              </button>
+            )}
+            <button onClick={onClose} className="px-4 py-3 rounded-xl bg-[#F7FAF8] border border-[#CFE7DC] text-sm font-bold text-[#5F7D72] text-center">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-black text-[#086847] text-lg">Fecha {round.number}</h3>
+      <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl max-h-[85vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="font-black text-[#086847] text-base">{retaking ? "Retomar fecha suspendida" : "Suspender o reprogramar"}</h3>
           <button onClick={onClose}><X size={18} className="text-[#5F7D72]" /></button>
         </div>
-        <div className="flex flex-col gap-2">
-          <button onClick={() => setStep(1)} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#FFF3E3] border border-[#E8C58E] text-sm font-black text-[#8A5A2B] text-left">
-            <AlertCircle size={16} className="flex-shrink-0 text-[#D68A2D]" />Suspender esta fecha
-          </button>
-          {isSuspended && (
-            <button onClick={() => onApply({ remove: true })} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#086847] text-left">
-              <Check size={16} className="flex-shrink-0" />Quitar suspensión
-            </button>
-          )}
-          <button onClick={onClose} className="px-4 py-3 rounded-xl bg-[#F7FAF8] border border-[#CFE7DC] text-sm font-bold text-[#5F7D72] text-center">Cancelar</button>
-        </div>
+
+        {retaking ? (
+          <p className="text-xs text-[#5F7D72] mb-4 mt-2">La fecha ya está suspendida. Definí ahora cuándo se va a retomar.</p>
+        ) : (
+          <>
+            <p className="text-xs text-[#5F7D72] mb-4 mt-2">
+              Completá los pasos para definir qué partidos se suspenden y cuándo se jugarán. Los partidos con resultado cargado no se modifican.
+            </p>
+
+            <div className="mb-4">
+              <div className="text-[11px] font-black text-[#5F7D72] mb-2">1. ¿Qué suspender?</div>
+              <div className="flex flex-col gap-2">
+                <button onClick={() => selectScope(SUSPENSION_SCOPES.LEAGUE_ROUND)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-black text-left transition-all ${scope === SUSPENSION_SCOPES.LEAGUE_ROUND ? "bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]" : "bg-[#F7FAF8] border-[#CFE7DC] text-[#086847]"}`}>
+                  <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${scope === SUSPENSION_SCOPES.LEAGUE_ROUND ? "bg-[#0B8457] border-[#0B8457]" : "border-[#CFE7DC]"}`} />
+                  Esta fecha completa
+                </button>
+                <button onClick={() => selectScope(SUSPENSION_SCOPES.SELECTED_MATCHES)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-black text-left transition-all ${scope === SUSPENSION_SCOPES.SELECTED_MATCHES ? "bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]" : "bg-[#F7FAF8] border-[#CFE7DC] text-[#086847]"}`}>
+                  <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${scope === SUSPENSION_SCOPES.SELECTED_MATCHES ? "bg-[#0B8457] border-[#0B8457]" : "border-[#CFE7DC]"}`} />
+                  Elegir partidos puntuales
+                </button>
+              </div>
+            </div>
+
+            {scope === SUSPENSION_SCOPES.SELECTED_MATCHES && (
+              <div className="mb-4">
+                <div className="text-[11px] font-black text-[#5F7D72] mb-2">Partidos pendientes</div>
+                {pendingMatches.length ? (
+                  <div className="flex flex-col gap-2">
+                    {pendingMatches.map((match, index) => {
+                      const isSelected = selectedMatchIds.includes(match.id);
+                      return (
+                        <button key={match.id} onClick={() => toggleMatch(match.id)}
+                          className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-black text-left transition-all ${isSelected ? "bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]" : "bg-[#F7FAF8] border-[#CFE7DC] text-[#086847]"}`}>
+                          <div className={`w-4 h-4 rounded border-2 flex-shrink-0 flex items-center justify-center ${isSelected ? "bg-[#0B8457] border-[#0B8457]" : "border-[#CFE7DC]"}`}>
+                            {isSelected && <Check size={11} className="text-white" />}
+                          </div>
+                          Partido {index + 1} · {match.teamA.label} vs {match.teamB.label}{match.timeSlot ? ` · ${match.timeSlot}` : ""}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#5F7D72] italic">No quedan partidos pendientes para suspender.</p>
+                )}
+              </div>
+            )}
+
+            {canChooseReason && (
+              <div className="mb-4">
+                <div className="text-[11px] font-black text-[#5F7D72] mb-2">2. Motivo</div>
+                <div className="flex flex-col gap-2">
+                  {SUSPENSION_REASONS.map(r => (
+                    <button key={r.value} onClick={() => setReason(r.value)}
+                      className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border text-sm font-black text-left transition-all ${reason === r.value ? "bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]" : "bg-[#F7FAF8] border-[#CFE7DC] text-[#086847]"}`}>
+                      <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${reason === r.value ? "bg-[#0B8457] border-[#0B8457]" : "border-[#CFE7DC]"}`} />
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {reason && (
+          <div>
+            <div className="text-[11px] font-black text-[#5F7D72] mb-2">{retaking ? "¿Cuándo se retoma?" : "3. ¿Cuándo se jugarán?"}</div>
+            <div className="flex flex-col gap-2">
+              <button disabled={!canApply} onClick={() => apply("next_week", 0)}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[#CFE7DC] bg-[#F7FAF8] text-left disabled:opacity-40 hover:bg-[#ECF8F2] transition-colors">
+                <Calendar size={16} className="text-[#176B5B] flex-shrink-0" />
+                <div>
+                  <div className="text-sm font-black text-[#173A2E]">Próxima semana</div>
+                  <div className="text-[11px] text-[#5F7D72]">Se mantiene el mismo orden y se corre a la semana siguiente.</div>
+                </div>
+              </button>
+              <div className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[#CFE7DC] bg-[#F7FAF8]">
+                <Clock size={16} className="text-[#176B5B] flex-shrink-0" />
+                <div className="flex-1">
+                  <div className="text-sm font-black text-[#173A2E] mb-1">Elegir fecha</div>
+                  <input type="date" value={manualDate} onChange={e => setManualDate(e.target.value)}
+                    className="text-sm bg-white border border-[#CFE7DC] rounded-lg px-2 py-1 w-full" />
+                </div>
+                <button disabled={!canApply || !manualDate}
+                  onClick={() => apply("manual", normalizeDateStartMillis(new Date(`${manualDate}T00:00:00`).getTime()))}
+                  className="px-3 py-1.5 rounded-lg bg-[#0B8457] text-white text-xs font-black disabled:opacity-40">
+                  OK
+                </button>
+              </div>
+              <button disabled={!canApply} onClick={() => apply("after_last", getDateAfterLastFixtureRound(allRounds, round.scheduledDateMillis))}
+                className="flex items-center gap-3 px-4 py-3 rounded-xl border border-[#CFE7DC] bg-[#F7FAF8] text-left disabled:opacity-40 hover:bg-[#ECF8F2] transition-colors">
+                <Trophy size={16} className="text-[#176B5B] flex-shrink-0" />
+                <div>
+                  <div className="text-sm font-black text-[#173A2E]">Después de la última fecha</div>
+                  <div className="text-[11px] text-[#5F7D72]">La fecha queda al final del fixture.</div>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
+}
 
-  const scopes = [
-    { v: "league_round", l: "Esta fecha completa" },
-    { v: "selected_matches", l: "Partidos puntuales" },
-  ];
-  const modes = [
-    { v: "next_week", l: "La próxima semana" },
-    { v: "manual", l: "Elegir fecha manual" },
-    { v: "suspended", l: "Sin fecha definida" },
-  ];
-  const reasons = [
-    { v: "weather", l: "Inclemencia climática" },
-    { v: "holiday", l: "Feriado" },
-    { v: "technical", l: "Problema técnico" },
-    { v: "other", l: "Otros motivos" },
-  ];
-
-  const stepLabels = ["", "¿Qué suspender?", "¿Cuándo se reprograma?", "¿Por qué motivo?"];
-  const stepState = step === 1 ? scope : step === 2 ? mode : reason;
-  const stepOpts = step === 1 ? scopes : step === 2 ? modes : reasons;
-  const setter = step === 1 ? setScope : step === 2 ? setMode : setReason;
-  const isLast = step === 3;
+// ── MatchOptionsMenu ───────────────────────────────────────────────────────
+// Menú del "..." de cada partido: reemplazos + las acciones de suspensión
+// puntual (equivalente a "Opciones del partido" en la app).
+function MatchOptionsMenu({ round, match, onClose, onReplacements, onReschedule, onRetake, onClearSuspension }: {
+  round: RoundData;
+  match: MatchData;
+  onClose: () => void;
+  onReplacements: () => void;
+  onReschedule: () => void;
+  onRetake: () => void;
+  onClearSuspension: () => void;
+}) {
+  const canReschedule = !isMatchCompleted(match);
+  const hasMatchSuspension = hasRoundSuspensionData({ matches: [match] });
+  const wholeRoundClear = shouldClearWholeRoundSuspension(round);
+  const canClear = hasMatchSuspension || wholeRoundClear;
 
   return (
     <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-1">
-          <h3 className="font-black text-[#086847] text-base">{stepLabels[step]}</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-black text-[#086847] text-base">Opciones del partido</h3>
           <button onClick={onClose}><X size={18} className="text-[#5F7D72]" /></button>
         </div>
-        <p className="text-xs text-[#5F7D72] mb-4">Paso {step} de 3</p>
-        <div className="flex flex-col gap-2 mb-5">
-          {stepOpts.map(opt => (
-            <button key={opt.v} onClick={() => setter(opt.v)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-black text-left transition-all ${stepState === opt.v ? "bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]" : "bg-[#F7FAF8] border-[#CFE7DC] text-[#086847]"}`}>
-              <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${stepState === opt.v ? "bg-[#0B8457] border-[#0B8457]" : "border-[#CFE7DC]"}`} />
-              {opt.l}
+        <div className="flex flex-col gap-2">
+          <button onClick={onReplacements} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#F7FAF8] border border-[#CFE7DC] text-sm font-black text-[#086847] text-left">
+            <ArrowLeftRight size={16} className="flex-shrink-0 text-[#1F6D69]" />Reemplazos
+          </button>
+          {round.suspensionMode && (
+            <button onClick={onRetake} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#176B5B] text-left">
+              <Check size={16} className="flex-shrink-0" />Retomar fecha suspendida
             </button>
-          ))}
-        </div>
-        <div className="flex gap-3">
-          <button onClick={() => setStep(s => s - 1)} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Atrás</button>
-          {isLast
-            ? <button onClick={() => onApply({ scope, mode, reason })} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black">Confirmar</button>
-            : <button onClick={() => setStep(s => s + 1)} className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black">Siguiente →</button>
-          }
+          )}
+          {canReschedule && (
+            <button onClick={onReschedule} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#FFF3E3] border border-[#E8C58E] text-sm font-black text-[#8A5A2B] text-left">
+              <AlertCircle size={16} className="flex-shrink-0 text-[#D68A2D]" />Reprogramar partido puntual
+            </button>
+          )}
+          {canClear && (
+            <button onClick={onClearSuspension} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-[#FFF1F1] border border-[#F2C4C4] text-sm font-black text-[#D64545] text-left">
+              <X size={16} className="flex-shrink-0" />{wholeRoundClear ? "Quitar suspensión de la fecha" : "Quitar suspensión del partido"}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -654,10 +1016,11 @@ function GenerateModal({ league, onClose, onGenerate }: { league: any; onClose: 
 }
 
 // ── MatchRow ───────────────────────────────────────────────────────────────
-function MatchRow({ match, roundStatus, canEdit, onResultClick, onActionsClick, editFixtureMode, selectedSide, onTeamTap }: {
+function MatchRow({ match, roundStatus, canEdit, scheduleDateMillis, onResultClick, onActionsClick, editFixtureMode, selectedSide, onTeamTap }: {
   match: MatchData;
   roundStatus: RoundStatus;
   canEdit: boolean;
+  scheduleDateMillis?: number;
   onResultClick: () => void;
   onActionsClick: () => void;
   editFixtureMode?: boolean;
@@ -736,8 +1099,8 @@ function MatchRow({ match, roundStatus, canEdit, onResultClick, onActionsClick, 
 
       {/* DIA */}
       <div className="text-center">
-        <span className={`text-[9px] font-black ${canEdit ? "text-[#176B5B] underline cursor-pointer" : "text-[#173A2E]"}`}>
-          {match.timeSlot ? match.timeSlot.split(" ")[0] : ""}
+        <span className="text-[9px] font-black text-[#173A2E] capitalize">
+          {formatDayLabel(scheduleDateMillis ?? 0)}
         </span>
       </div>
 
@@ -778,6 +1141,7 @@ function RoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspensio
   const status = getRoundStatus(round);
   const style = STATUS_STYLES[status];
   const matchFormat = "three_full_sets";
+  const sortedMatches = sortMatchesByTime(round.matches, round);
 
   return (
     <div className="rounded-xl overflow-hidden border border-[#BCD8D4]">
@@ -809,14 +1173,15 @@ function RoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspensio
 
       {/* Matches */}
       <div className="bg-white">
-        {round.matches.length === 0
+        {sortedMatches.length === 0
           ? <div className="px-4 py-4 text-sm text-[#5F7D72] italic text-center">Sin partidos</div>
-          : round.matches.map(m => (
+          : sortedMatches.map(m => (
               <MatchRow
                 key={m.id}
                 match={m}
                 roundStatus={status}
                 canEdit={canEdit && status !== "suspended"}
+                scheduleDateMillis={getMatchScheduleDateMillis(m, round)}
                 onResultClick={() => onResultClick(m.id)}
                 onActionsClick={() => onActionsClick(m.id)}
                 editFixtureMode={editFixtureMode}
@@ -857,7 +1222,10 @@ export default function FixturePage() {
   // Modals
   const [resultTarget, setResultTarget] = useState<{ roundId: string; matchId: string } | null>(null);
   const [actionsTarget, setActionsTarget] = useState<{ roundId: string; matchId: string } | null>(null);
+  const [matchMenuTarget, setMatchMenuTarget] = useState<{ roundId: string; matchId: string } | null>(null);
   const [suspensionTarget, setSuspensionTarget] = useState<string | null>(null); // roundId
+  const [suspensionInitialMatchIds, setSuspensionInitialMatchIds] = useState<string[] | null>(null);
+  const [suspensionInitialRetaking, setSuspensionInitialRetaking] = useState(false);
   const [genModalOpen, setGenModalOpen] = useState(false);
   const [confirmRegenOpen, setConfirmRegenOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -966,19 +1334,64 @@ export default function FixturePage() {
     showToast("Reemplazos guardados. Presioná GUARDAR CAMBIOS.");
   }
 
+  function closeSuspensionModal() {
+    setSuspensionTarget(null);
+    setSuspensionInitialMatchIds(null);
+    setSuspensionInitialRetaking(false);
+  }
+
   function handleSuspension(roundId: string, data: any) {
     if (data.remove) {
-      updateRoundInDraft(roundId, r => ({ ...r, suspendedAtMillis: 0, suspensionReason: "", suspensionMode: "" }));
-    } else {
-      updateRoundInDraft(roundId, r => ({
-        ...r,
-        suspendedAtMillis: Date.now(),
-        suspensionReason: data.reason,
-        suspensionMode: data.mode,
-      }));
+      updateRoundInDraft(roundId, r => clearRoundSuspensionData(r));
+      closeSuspensionModal();
+      showToast("Suspensión quitada. Presioná GUARDAR CAMBIOS.");
+      return;
     }
-    setSuspensionTarget(null);
+
+    const { matchIds, reason, mode, rescheduledDateMillis, markRound } = data;
+
+    setFixtureDraft(prev => {
+      const nextRounds = prev.rounds.map(r =>
+        r.id === roundId ? buildSuspendedRound(r, matchIds, reason, rescheduledDateMillis, mode, markRound) : r
+      );
+      return {
+        ...prev,
+        rounds: mode === "next_week" && markRound ? shiftFutureRoundsAfter(nextRounds, roundId, 7) : nextRounds,
+      };
+    });
+    closeSuspensionModal();
     showToast("Suspensión aplicada. Presioná GUARDAR CAMBIOS.");
+  }
+
+  function clearMatchOrRoundSuspension(roundId: string, matchId: string) {
+    const round = getRound(roundId);
+    const match = round?.matches.find(m => m.id === matchId) ?? null;
+    if (!round || !match) return;
+
+    const wholeRound = shouldClearWholeRoundSuspension(round);
+    const hasMatchData = hasRoundSuspensionData({ matches: [match] });
+    if (!hasMatchData && !wholeRound) return;
+
+    updateRoundInDraft(roundId, r => {
+      if (wholeRound) return clearRoundSuspensionData(r);
+
+      const nextMatches = (r.matches ?? []).map(m => (m.id === matchId ? clearMatchSuspensionData(m) : m));
+      const hasOtherSuspensions = nextMatches.some(m => m.suspensionMode);
+
+      return {
+        ...r,
+        ...(!hasOtherSuspensions
+          ? { suspendedAtMillis: 0, suspensionReason: "", suspensionMode: "", rescheduledDateMillis: 0 }
+          : {}),
+        matches: nextMatches,
+      };
+    });
+    setMatchMenuTarget(null);
+    showToast(
+      wholeRound
+        ? "Se quitó la suspensión de toda la fecha. Presioná GUARDAR CAMBIOS."
+        : "Se quitó la suspensión de este partido. Presioná GUARDAR CAMBIOS."
+    );
   }
 
   async function handleGenerate(fixture: FixtureData) {
@@ -1043,6 +1456,8 @@ export default function FixturePage() {
   // ── Derived state for modals ─────────────────────────────────────────────
   const activeMatch = resultTarget ? getMatch(resultTarget.roundId, resultTarget.matchId) : null;
   const actionsMatch = actionsTarget ? getMatch(actionsTarget.roundId, actionsTarget.matchId) : null;
+  const matchMenuRound = matchMenuTarget ? getRound(matchMenuTarget.roundId) : null;
+  const matchMenuMatch = matchMenuTarget ? getMatch(matchMenuTarget.roundId, matchMenuTarget.matchId) : null;
   const suspensionRound = suspensionTarget ? getRound(suspensionTarget) : null;
   const matchFormat = liga?.fixtureConfig?.matchFormat ?? "three_full_sets";
 
@@ -1129,7 +1544,7 @@ export default function FixturePage() {
                 round={round}
                 canEdit={canEdit}
                 onResultClick={matchId => setResultTarget({ roundId: round.id, matchId })}
-                onActionsClick={matchId => setActionsTarget({ roundId: round.id, matchId })}
+                onActionsClick={matchId => setMatchMenuTarget({ roundId: round.id, matchId })}
                 onSuspensionClick={() => setSuspensionTarget(round.id)}
                 editFixtureMode={canEdit && editFixtureMode}
                 fixtureSwapSelection={fixtureSwapSelection}
@@ -1198,10 +1613,36 @@ export default function FixturePage() {
         />
       )}
 
+      {matchMenuRound && matchMenuMatch && matchMenuTarget && (
+        <MatchOptionsMenu
+          round={matchMenuRound}
+          match={matchMenuMatch}
+          onClose={() => setMatchMenuTarget(null)}
+          onReplacements={() => { setActionsTarget(matchMenuTarget); setMatchMenuTarget(null); }}
+          onReschedule={() => {
+            setSuspensionTarget(matchMenuTarget.roundId);
+            setSuspensionInitialMatchIds([matchMenuTarget.matchId]);
+            setSuspensionInitialRetaking(false);
+            setMatchMenuTarget(null);
+          }}
+          onRetake={() => {
+            setSuspensionTarget(matchMenuTarget.roundId);
+            setSuspensionInitialRetaking(true);
+            setSuspensionInitialMatchIds(null);
+            setMatchMenuTarget(null);
+          }}
+          onClearSuspension={() => clearMatchOrRoundSuspension(matchMenuTarget.roundId, matchMenuTarget.matchId)}
+        />
+      )}
+
       {suspensionRound && suspensionTarget && (
         <SuspensionModal
           round={suspensionRound}
-          onClose={() => setSuspensionTarget(null)}
+          allRounds={fixtureDraft.rounds}
+          initialScope={suspensionInitialMatchIds ? SUSPENSION_SCOPES.SELECTED_MATCHES : undefined}
+          initialMatchIds={suspensionInitialMatchIds ?? undefined}
+          initialRetaking={suspensionInitialRetaking}
+          onClose={closeSuspensionModal}
           onApply={data => handleSuspension(suspensionTarget, data)}
         />
       )}
