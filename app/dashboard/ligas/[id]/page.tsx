@@ -217,20 +217,18 @@ function fxFormatMatchDay(match: any, round: any): string {
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("es-AR", { weekday: "short", day: "2-digit", month: "2-digit" });
 }
-// Orden cronologico real de los partidos de una fecha: si tienen dia asignado
-// (via "Seleccionar dia y hora"), se ordenan por esa fecha+hora real; si no
-// tienen dia asignado todavia, se ordenan por el horario entre si.
+// Orden cronologico real de los partidos de una fecha: los que ya tienen
+// dia Y hora asignados (via "Seleccionar dia y hora") se ordenan por esa
+// fecha+hora real; los que todavia les falta alguno de los dos quedan al
+// final (en el orden en que estaban), para no mezclarlos con horarios
+// sueltos que no representan una fecha real.
 function fxMatchScheduleDateMillis(match: any, round: any): number {
   return match?.rescheduledDateMillis || round?.rescheduledDateMillis || round?.scheduledDateMillis || 0;
 }
-function fxTimeSlotToMinutes(timeSlot: string = ""): number {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(timeSlot || "");
-  if (!m) return Number.MAX_SAFE_INTEGER;
-  return Number(m[1]) * 60 + Number(m[2]);
-}
 function fxMatchScheduleSortValue(match: any, round: any): number {
   const dateMillis = fxMatchScheduleDateMillis(match, round);
-  if (!dateMillis) return fxTimeSlotToMinutes(match?.timeSlot);
+  const hasValidTime = /^(\d{1,2}):(\d{2})$/.test(String(match?.timeSlot || "").trim());
+  if (!dateMillis || !hasValidTime) return Number.MAX_SAFE_INTEGER;
   return fxCombineDateAndTime(dateMillis, match?.timeSlot);
 }
 function fxSortMatchesByTime(matches: any[] = [], round: any): any[] {
