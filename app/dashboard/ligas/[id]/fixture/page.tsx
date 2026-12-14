@@ -187,12 +187,21 @@ function getMatchScheduleDateMillis(match: MatchData, round: RoundData): number 
   return match?.rescheduledDateMillis || round?.rescheduledDateMillis || round?.scheduledDateMillis || 0;
 }
 
-// Orden cronológico real (fecha + hora), no solo la hora: dos partidos de la
-// misma ronda pueden terminar en días distintos si alguno se reprogramó
-// individualmente.
+// A diferencia de la app, el fixture de la web nunca guarda una fecha de
+// calendario por ronda (solo el horario suelto en timeSlot), asi que la
+// mayoria de los partidos no tiene scheduledDateMillis/rescheduledDateMillis.
+// Sin fecha, ordenamos por horario del dia; apenas un partido (o toda la
+// fecha) se reprograma a un dia puntual, pasa a ordenarse por esa fecha+hora
+// real, que al ser un timestamp siempre queda despues de los horarios sueltos.
+function timeSlotToMinutes(timeSlot = ""): number {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)/.exec(String(timeSlot ?? "").trim());
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
 function getMatchScheduleSortValue(match: MatchData, round: RoundData): number {
   const dateMillis = getMatchScheduleDateMillis(match, round);
-  if (!dateMillis) return Number.MAX_SAFE_INTEGER;
+  if (!dateMillis) return timeSlotToMinutes(match?.timeSlot);
   return combineDateAndTimeMillis(dateMillis, match?.timeSlot);
 }
 
