@@ -217,6 +217,31 @@ function fxFormatMatchDay(match: any, round: any): string {
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("es-AR", { weekday: "short", day: "2-digit", month: "2-digit" });
 }
+// Orden cronologico real de los partidos de una fecha: si tienen dia asignado
+// (via "Seleccionar dia y hora"), se ordenan por esa fecha+hora real; si no
+// tienen dia asignado todavia, se ordenan por el horario entre si.
+function fxMatchScheduleDateMillis(match: any, round: any): number {
+  return match?.rescheduledDateMillis || round?.rescheduledDateMillis || round?.scheduledDateMillis || 0;
+}
+function fxTimeSlotToMinutes(timeSlot: string = ""): number {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(timeSlot || "");
+  if (!m) return Number.MAX_SAFE_INTEGER;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+function fxMatchScheduleSortValue(match: any, round: any): number {
+  const dateMillis = fxMatchScheduleDateMillis(match, round);
+  if (!dateMillis) return fxTimeSlotToMinutes(match?.timeSlot);
+  return fxCombineDateAndTime(dateMillis, match?.timeSlot);
+}
+function fxSortMatchesByTime(matches: any[] = [], round: any): any[] {
+  return [...matches]
+    .map((match, index) => ({ match, index }))
+    .sort((a, b) => {
+      const diff = fxMatchScheduleSortValue(a.match, round) - fxMatchScheduleSortValue(b.match, round);
+      return diff || a.index - b.index;
+    })
+    .map(({ match }) => match);
+}
 function fxGeneratePair(league: any): any {
   const teams = fxBuildPairTeams(league);
   const roundsCount = Number(league?.fixtureConfig?.roundsCount) || 6;
@@ -721,7 +746,7 @@ function FxRoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspens
       <div className="bg-white">
         {(!round.matches||round.matches.length===0)
           ?<div className="px-4 py-4 text-sm text-[#5F7D72] italic text-center">Sin partidos</div>
-          :round.matches.map((m:any)=><FxMatchRow key={m.id} match={m} canEdit={canEdit&&status!=="suspended"} dayLabel={fxFormatMatchDay(m, round)} onResultClick={()=>onResultClick(m.id)} onActionsClick={()=>onActionsClick(m.id)} onScheduleClick={()=>onScheduleClick(round.id, m.id)}/>)
+          :fxSortMatchesByTime(round.matches, round).map((m:any)=><FxMatchRow key={m.id} match={m} canEdit={canEdit&&status!=="suspended"} dayLabel={fxFormatMatchDay(m, round)} onResultClick={()=>onResultClick(m.id)} onActionsClick={()=>onActionsClick(m.id)} onScheduleClick={()=>onScheduleClick(round.id, m.id)}/>)
         }
         {round.byeLabels?.length>0&&<div className="px-4 py-2 text-[11px] text-[#5F7D72] italic border-t border-[#E6ECFA]">Libre: {round.byeLabels.join(", ")}</div>}
       </div>
