@@ -181,6 +181,25 @@ function formatDayLabel(value = 0): string {
   return date.toLocaleDateString("es-AR", { weekday: "short" });
 }
 
+function formatShortDateLabel(value = 0): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}`;
+}
+
+function dateMillisToInputValue(value = 0): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 // Fecha efectiva del partido: la propia si fue reprogramado individualmente,
 // si no la de la ronda (también reprogramable), si no la fecha base de la ronda.
 function getMatchScheduleDateMillis(match: MatchData, round: RoundData): number {
@@ -822,6 +841,92 @@ function MatchOptionsMenu({ round, match, onClose, onReplacements, onReschedule,
   );
 }
 
+// ── MatchDayModal ──────────────────────────────────────────────────────────
+// Asignacion directa del dia de un partido (sin pasar por el flujo de
+// suspension): para cuando el fixture se generó sin horarios y el
+// organizador va completando dia y hora partido por partido.
+function MatchDayModal({ match, dayOptions, currentDateMillis, onClose, onSelect }: {
+  match: MatchData;
+  dayOptions: { dateMillis: number; label: string }[];
+  currentDateMillis: number;
+  onClose: () => void;
+  onSelect: (dateMillis: number) => void;
+}) {
+  const [manualDate, setManualDate] = useState(dateMillisToInputValue(currentDateMillis));
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="font-black text-[#086847] text-base">Seleccionar día</h3>
+          <button onClick={onClose}><X size={18} className="text-[#5F7D72]" /></button>
+        </div>
+        <p className="text-xs text-[#5F7D72] mb-4">{match.teamA.label} vs {match.teamB.label}</p>
+
+        {dayOptions.length > 0 && (
+          <div className="flex flex-col gap-2 mb-4">
+            {dayOptions.map(day => (
+              <button key={day.dateMillis} onClick={() => onSelect(day.dateMillis)}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-black text-left capitalize transition-all ${day.dateMillis === currentDateMillis ? "bg-[#DDF6EF] border-[#89D9C4] text-[#176B5B]" : "bg-[#F7FAF8] border-[#CFE7DC] text-[#086847]"}`}>
+                <div className={`w-4 h-4 rounded-full border-2 flex-shrink-0 ${day.dateMillis === currentDateMillis ? "bg-[#0B8457] border-[#0B8457]" : "border-[#CFE7DC]"}`} />
+                {day.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[#CFE7DC] bg-[#F7FAF8]">
+          <Calendar size={16} className="text-[#176B5B] flex-shrink-0" />
+          <div className="flex-1">
+            <div className="text-sm font-black text-[#173A2E] mb-1">Elegir otra fecha</div>
+            <input type="date" value={manualDate} onChange={e => setManualDate(e.target.value)}
+              className="text-sm bg-white border border-[#CFE7DC] rounded-lg px-2 py-1 w-full" />
+          </div>
+          <button disabled={!manualDate} onClick={() => onSelect(normalizeDateStartMillis(new Date(`${manualDate}T00:00:00`).getTime()))}
+            className="px-3 py-1.5 rounded-lg bg-[#0B8457] text-white text-xs font-black disabled:opacity-40">
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── MatchTimeModal ─────────────────────────────────────────────────────────
+function MatchTimeModal({ match, onClose, onSelect }: {
+  match: MatchData;
+  onClose: () => void;
+  onSelect: (timeSlot: string) => void;
+}) {
+  const [time, setTime] = useState(isValidTimeValue(match.timeSlot) ? match.timeSlot : "");
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-[22px] p-6 w-full max-w-sm shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="font-black text-[#086847] text-base">Seleccionar hora</h3>
+          <button onClick={onClose}><X size={18} className="text-[#5F7D72]" /></button>
+        </div>
+        <p className="text-xs text-[#5F7D72] mb-4">{match.teamA.label} vs {match.teamB.label}</p>
+
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl border border-[#CFE7DC] bg-[#F7FAF8] mb-5">
+          <Clock size={16} className="text-[#176B5B] flex-shrink-0" />
+          <input type="time" value={time} onChange={e => setTime(e.target.value)} autoFocus
+            className="flex-1 text-sm bg-white border border-[#CFE7DC] rounded-lg px-2 py-1" />
+        </div>
+
+        <div className="flex gap-3">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#ECF8F2] border border-[#CFE7DC] text-sm font-black text-[#173A2E]">Cancelar</button>
+          <button disabled={!time} onClick={() => onSelect(time)}
+            className="flex-1 py-3 rounded-xl bg-[#0B8457] text-white text-sm font-black disabled:opacity-40">
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── ReplacementModal ───────────────────────────────────────────────────────
 function ReplacementModal({ match, registeredPlayers, onClose, onSave }: {
   match: MatchData; registeredPlayers: any[];
@@ -1025,13 +1130,15 @@ function GenerateModal({ league, onClose, onGenerate }: { league: any; onClose: 
 }
 
 // ── MatchRow ───────────────────────────────────────────────────────────────
-function MatchRow({ match, roundStatus, canEdit, scheduleDateMillis, onResultClick, onActionsClick, editFixtureMode, selectedSide, onTeamTap }: {
+function MatchRow({ match, roundStatus, canEdit, scheduleDateMillis, onResultClick, onActionsClick, onDayClick, onTimeClick, editFixtureMode, selectedSide, onTeamTap }: {
   match: MatchData;
   roundStatus: RoundStatus;
   canEdit: boolean;
   scheduleDateMillis?: number;
   onResultClick: () => void;
   onActionsClick: () => void;
+  onDayClick: () => void;
+  onTimeClick: () => void;
   editFixtureMode?: boolean;
   selectedSide?: TeamSide | null;
   onTeamTap?: (side: TeamSide) => void;
@@ -1108,16 +1215,18 @@ function MatchRow({ match, roundStatus, canEdit, scheduleDateMillis, onResultCli
 
       {/* DIA */}
       <div className="text-center">
-        <span className="text-[9px] font-black text-[#173A2E] capitalize">
-          {formatDayLabel(scheduleDateMillis ?? 0)}
-        </span>
+        <button onClick={canEdit ? onDayClick : undefined} disabled={!canEdit}
+          className={`text-[9px] font-black capitalize ${canEdit ? "text-[#176B5B] underline cursor-pointer hover:text-[#0B8457]" : "text-[#173A2E]"}`}>
+          {formatDayLabel(scheduleDateMillis ?? 0) || (canEdit ? "Sin día" : "")}
+        </button>
       </div>
 
       {/* HORA */}
       <div className="text-center">
-        <span className={`text-[9px] font-black ${canEdit ? "text-[#176B5B] underline cursor-pointer" : "text-[#173A2E]"}`}>
-          {match.timeSlot ?? ""}
-        </span>
+        <button onClick={canEdit ? onTimeClick : undefined} disabled={!canEdit}
+          className={`text-[9px] font-black ${canEdit ? "text-[#176B5B] underline cursor-pointer hover:text-[#0B8457]" : "text-[#173A2E]"}`}>
+          {match.timeSlot || (canEdit ? "--:--" : "")}
+        </button>
       </div>
 
       {/* ACCIONES */}
@@ -1137,12 +1246,14 @@ function MatchRow({ match, roundStatus, canEdit, scheduleDateMillis, onResultCli
 }
 
 // ── RoundBlock ─────────────────────────────────────────────────────────────
-function RoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspensionClick, editFixtureMode, fixtureSwapSelection, onTeamTap }: {
+function RoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspensionClick, onDayClick, onTimeClick, editFixtureMode, fixtureSwapSelection, onTeamTap }: {
   round: RoundData;
   canEdit: boolean;
   onResultClick: (matchId: string) => void;
   onActionsClick: (matchId: string) => void;
   onSuspensionClick: () => void;
+  onDayClick: (matchId: string) => void;
+  onTimeClick: (matchId: string) => void;
   editFixtureMode?: boolean;
   fixtureSwapSelection?: FixtureSwapSelection | null;
   onTeamTap?: (matchId: string, side: TeamSide) => void;
@@ -1193,6 +1304,8 @@ function RoundBlock({ round, canEdit, onResultClick, onActionsClick, onSuspensio
                 scheduleDateMillis={getMatchScheduleDateMillis(m, round)}
                 onResultClick={() => onResultClick(m.id)}
                 onActionsClick={() => onActionsClick(m.id)}
+                onDayClick={() => onDayClick(m.id)}
+                onTimeClick={() => onTimeClick(m.id)}
                 editFixtureMode={editFixtureMode}
                 selectedSide={
                   fixtureSwapSelection && fixtureSwapSelection.roundId === round.id && fixtureSwapSelection.matchId === m.id
@@ -1235,6 +1348,8 @@ export default function FixturePage() {
   const [suspensionTarget, setSuspensionTarget] = useState<string | null>(null); // roundId
   const [suspensionInitialMatchIds, setSuspensionInitialMatchIds] = useState<string[] | null>(null);
   const [suspensionInitialRetaking, setSuspensionInitialRetaking] = useState(false);
+  const [dayPickerTarget, setDayPickerTarget] = useState<{ roundId: string; matchId: string } | null>(null);
+  const [timePickerTarget, setTimePickerTarget] = useState<{ roundId: string; matchId: string } | null>(null);
   const [genModalOpen, setGenModalOpen] = useState(false);
   const [confirmRegenOpen, setConfirmRegenOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -1290,6 +1405,19 @@ export default function FixturePage() {
   const hasUnsavedChanges = hasFixture && JSON.stringify(fixtureDraft) !== JSON.stringify(liga?.fixture ?? { generatedAtMillis: 0, rounds: [] });
   const validation = liga ? validateFixture(liga) : { valid: false, message: "" };
 
+  // Dias ya usados en el fixture (de rondas con fecha propia), para ofrecerlos
+  // como atajo en el selector de dia de un partido.
+  const fixtureDayOptions = useMemo(() => {
+    const uniqueDates = new Map<number, { dateMillis: number; label: string }>();
+    fixtureDraft.rounds.forEach(round => {
+      const dateMillis = normalizeDateStartMillis(round.rescheduledDateMillis || round.scheduledDateMillis || 0);
+      if (dateMillis && !uniqueDates.has(dateMillis)) {
+        uniqueDates.set(dateMillis, { dateMillis, label: `${formatDayLabel(dateMillis)} ${formatShortDateLabel(dateMillis)}` });
+      }
+    });
+    return [...uniqueDates.values()].sort((a, b) => a.dateMillis - b.dateMillis);
+  }, [fixtureDraft.rounds]);
+
   // ── Helpers to find round/match ──────────────────────────────────────────
   function getMatch(roundId: string, matchId: string): MatchData | null {
     const round = fixtureDraft.rounds.find(r => r.id === roundId);
@@ -1315,6 +1443,49 @@ export default function FixturePage() {
 
   function updateRoundInDraft(roundId: string, updater: (r: RoundData) => RoundData) {
     setFixtureDraft(prev => ({ ...prev, rounds: prev.rounds.map(r => r.id !== roundId ? r : updater(r)) }));
+  }
+
+  // Asignacion directa de dia/hora de un partido (sin suspension): para ir
+  // completando el fixture partido por partido cuando se generó sin horarios.
+  function handleMatchTimeSlotChange(roundId: string, matchId: string, value: string) {
+    const sanitized = String(value || "").replace(/[^\d:]/g, "").slice(0, 5);
+    updateRoundInDraft(roundId, round => ({
+      ...round,
+      matches: (round.matches ?? []).map(match =>
+        match.id === matchId
+          ? {
+              ...match,
+              timeSlot: sanitized,
+              scheduledAtMillis: combineDateAndTimeMillis(
+                match.rescheduledDateMillis || round.rescheduledDateMillis || round.scheduledDateMillis || 0,
+                sanitized
+              ),
+            }
+          : match
+      ),
+    }));
+    setTimePickerTarget(null);
+  }
+
+  function handleMatchDayChange(roundId: string, matchId: string, dateMillis: number) {
+    if (!dateMillis) return;
+    const selectedDateMillis = normalizeDateStartMillis(dateMillis);
+    updateRoundInDraft(roundId, round => {
+      const roundDateMillis = normalizeDateStartMillis(round.rescheduledDateMillis || round.scheduledDateMillis || 0);
+      return {
+        ...round,
+        matches: (round.matches ?? []).map(match =>
+          match.id === matchId
+            ? {
+                ...match,
+                rescheduledDateMillis: selectedDateMillis === roundDateMillis ? 0 : selectedDateMillis,
+                scheduledAtMillis: combineDateAndTimeMillis(selectedDateMillis, match.timeSlot),
+              }
+            : match
+        ),
+      };
+    });
+    setDayPickerTarget(null);
   }
 
   // ── Save to Firestore ────────────────────────────────────────────────────
@@ -1468,6 +1639,9 @@ export default function FixturePage() {
   const matchMenuRound = matchMenuTarget ? getRound(matchMenuTarget.roundId) : null;
   const matchMenuMatch = matchMenuTarget ? getMatch(matchMenuTarget.roundId, matchMenuTarget.matchId) : null;
   const suspensionRound = suspensionTarget ? getRound(suspensionTarget) : null;
+  const dayPickerRound = dayPickerTarget ? getRound(dayPickerTarget.roundId) : null;
+  const dayPickerMatch = dayPickerTarget ? getMatch(dayPickerTarget.roundId, dayPickerTarget.matchId) : null;
+  const timePickerMatch = timePickerTarget ? getMatch(timePickerTarget.roundId, timePickerTarget.matchId) : null;
   const matchFormat = liga?.fixtureConfig?.matchFormat ?? "three_full_sets";
 
   // ── Render ───────────────────────────────────────────────────────────────
@@ -1555,6 +1729,8 @@ export default function FixturePage() {
                 onResultClick={matchId => setResultTarget({ roundId: round.id, matchId })}
                 onActionsClick={matchId => setMatchMenuTarget({ roundId: round.id, matchId })}
                 onSuspensionClick={() => setSuspensionTarget(round.id)}
+                onDayClick={matchId => setDayPickerTarget({ roundId: round.id, matchId })}
+                onTimeClick={matchId => setTimePickerTarget({ roundId: round.id, matchId })}
                 editFixtureMode={canEdit && editFixtureMode}
                 fixtureSwapSelection={fixtureSwapSelection}
                 onTeamTap={(matchId, side) => handleFixtureTeamTap(round.id, matchId, side)}
@@ -1653,6 +1829,24 @@ export default function FixturePage() {
           initialRetaking={suspensionInitialRetaking}
           onClose={closeSuspensionModal}
           onApply={data => handleSuspension(suspensionTarget, data)}
+        />
+      )}
+
+      {dayPickerMatch && dayPickerTarget && (
+        <MatchDayModal
+          match={dayPickerMatch}
+          dayOptions={fixtureDayOptions}
+          currentDateMillis={getMatchScheduleDateMillis(dayPickerMatch, dayPickerRound ?? { id: "", number: 0, title: "", matches: [] })}
+          onClose={() => setDayPickerTarget(null)}
+          onSelect={dateMillis => handleMatchDayChange(dayPickerTarget.roundId, dayPickerTarget.matchId, dateMillis)}
+        />
+      )}
+
+      {timePickerMatch && timePickerTarget && (
+        <MatchTimeModal
+          match={timePickerMatch}
+          onClose={() => setTimePickerTarget(null)}
+          onSelect={value => handleMatchTimeSlotChange(timePickerTarget.roundId, timePickerTarget.matchId, value)}
         />
       )}
 
