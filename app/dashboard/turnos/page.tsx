@@ -24,6 +24,7 @@ import {
   ChevronDown,
   Clock,
   Copy,
+  Link2,
   MapPin,
   Search,
   Settings,
@@ -85,6 +86,10 @@ type ComplexConfig = {
 
 type OrganizerConfig = {
   requiresOrganizerApproval: boolean;
+  autoBlockForTournaments: boolean;
+  autoBlockForLeagues: boolean;
+  paymentCollectionMode: "none" | "full" | "quarter_deposit";
+  onlineBookingEnabled: boolean;
   mercadoPagoConfig: { enabled?: boolean };
   complexes: ComplexConfig[];
 };
@@ -309,6 +314,18 @@ function buildCalendarDays(daysAhead = 35): CalendarDay[] {
   });
 }
 
+const TURNOS_WEB_BASE_URL = "https://www.padelnexo.com.ar";
+
+function buildTurnoOnlineBookingUrl(organizerId = "", complexKey = "") {
+  if (!organizerId || !complexKey) return "";
+  return `${TURNOS_WEB_BASE_URL}/reservar-turno/${organizerId}/${complexKey}`;
+}
+
+function buildTurnoInviteUrl(organizerId = "", complexKey = "") {
+  if (!organizerId || !complexKey) return "";
+  return `${TURNOS_WEB_BASE_URL}/invitar/turno/${organizerId}/${complexKey}`;
+}
+
 function formatCurrency(value: number) {
   return Number(value || 0).toLocaleString("es-AR", {
     style: "currency",
@@ -515,6 +532,13 @@ export default function TurnosPage() {
 
     const nextConfig: OrganizerConfig = {
       requiresOrganizerApproval: stored?.requiresOrganizerApproval !== false,
+      autoBlockForTournaments: stored?.autoBlockForTournaments === true,
+      autoBlockForLeagues: stored?.autoBlockForLeagues === true,
+      paymentCollectionMode:
+        stored?.paymentCollectionMode === "quarter_deposit" || stored?.paymentCollectionMode === "full"
+          ? stored.paymentCollectionMode
+          : "none",
+      onlineBookingEnabled: stored?.onlineBookingEnabled === true,
       mercadoPagoConfig: stored?.mercadoPagoConfig || {
         enabled:
           userData?.mercadoPagoConfig?.enabled === true &&
@@ -736,6 +760,13 @@ export default function TurnosPage() {
         {
           organizerId: uid,
           requiresOrganizerApproval: config.requiresOrganizerApproval !== false,
+          autoBlockForTournaments: config.autoBlockForTournaments === true,
+          autoBlockForLeagues: config.autoBlockForLeagues === true,
+          paymentCollectionMode:
+            config.paymentCollectionMode === "quarter_deposit" || config.paymentCollectionMode === "full"
+              ? config.paymentCollectionMode
+              : "none",
+          onlineBookingEnabled: config.onlineBookingEnabled === true,
           mercadoPagoConfig: config.mercadoPagoConfig || {},
           complexes: config.complexes,
           updatedAt: serverTimestamp(),
@@ -874,25 +905,25 @@ export default function TurnosPage() {
     panelBg: string;
   }[] = [
     {
-      key: "reservas",
-      label: "Reservas confirmadas",
-      icon: Calendar,
-      active: { bg: "bg-[#EAF8F0]", border: "border-[#0B8457]", text: "text-[#086847]" },
-      panelBg: "bg-[#F4FBF7]",
+      key: "config",
+      label: "Configurar canchas disponibles",
+      icon: Settings,
+      active: { bg: "bg-[#FBF1DF]", border: "border-[#D9A441]", text: "text-[#8A5E10]" },
+      panelBg: "bg-[#FDF8EE]",
     },
     {
       key: "asignar",
-      label: "Asignar reserva",
+      label: "Reservar turno",
       icon: UserPlus,
       active: { bg: "bg-[#EAF3FB]", border: "border-[#3E7FBE]", text: "text-[#1D5C91]" },
       panelBg: "bg-[#F3F8FD]",
     },
     {
-      key: "config",
-      label: "Asignar canchas disponibles",
-      icon: Settings,
-      active: { bg: "bg-[#FBF1DF]", border: "border-[#D9A441]", text: "text-[#8A5E10]" },
-      panelBg: "bg-[#FDF8EE]",
+      key: "reservas",
+      label: "Agenda visual",
+      icon: Calendar,
+      active: { bg: "bg-[#EAF8F0]", border: "border-[#0B8457]", text: "text-[#086847]" },
+      panelBg: "bg-[#F4FBF7]",
     },
   ];
   const activeTabDef = TABS.find((t) => t.key === tab)!;
@@ -1122,6 +1153,20 @@ export default function TurnosPage() {
                         </button>
                       ))}
                     </div>
+                  )}
+
+                  {bookingComplex && (
+                    <button
+                      onClick={async () => {
+                        const url = buildTurnoInviteUrl(uid, bookingComplex.complexKey);
+                        if (!url) return;
+                        await navigator.clipboard.writeText(`Mira y reserva tu turno desde la App: ${url}`);
+                        showToast("Mensaje con el link copiado.", "success");
+                      }}
+                      className="self-center flex items-center gap-1.5 text-xs font-bold text-[#086847] bg-[#F0F7F4] border border-[#CFE7DC] rounded-full px-3 py-2 hover:border-[#0B8457] mx-auto"
+                    >
+                      <Link2 size={13} /> Invitar a reservar turno en la app
+                    </button>
                   )}
 
                   {bookingComplex && (
@@ -1517,6 +1562,156 @@ export default function TurnosPage() {
                       }`}
                     >
                       {config!.requiresOrganizerApproval === false ? "NO" : "SI"}
+                    </button>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-[#CFE7DC] p-5">
+                    <div className="font-black text-[#173A2E] text-sm">Reservar por app</div>
+                    <div className="text-xs text-[#5F7D72] mt-0.5 mb-3">
+                      Elegi si quien reserva paga la seña (1/4 del turno) o el total con Mercado
+                      Pago. Si no elegis ninguna, lo decide quien reserva al pagar.
+                    </div>
+                    <div className="flex gap-2 flex-wrap">
+                      <button
+                        onClick={() =>
+                          setConfig((current) =>
+                            current
+                              ? {
+                                  ...current,
+                                  paymentCollectionMode:
+                                    current.paymentCollectionMode === "quarter_deposit"
+                                      ? "none"
+                                      : "quarter_deposit",
+                                }
+                              : current
+                          )
+                        }
+                        className={`px-4 py-2 rounded-xl text-sm font-bold border transition-colors ${
+                          config!.paymentCollectionMode === "quarter_deposit"
+                            ? "bg-[#0B8457] border-[#0B8457] text-white"
+                            : "bg-white border-[#CFE7DC] text-[#173A2E]"
+                        }`}
+                      >
+                        Seña 1/4
+                      </button>
+                      <button
+                        onClick={() =>
+                          setConfig((current) =>
+                            current
+                              ? {
+                                  ...current,
+                                  paymentCollectionMode:
+                                    current.paymentCollectionMode === "full" ? "none" : "full",
+                                }
+                              : current
+                          )
+                        }
+                        className={`px-4 py-2 rounded-xl text-sm font-bold border transition-colors ${
+                          config!.paymentCollectionMode === "full"
+                            ? "bg-[#0B8457] border-[#0B8457] text-white"
+                            : "bg-white border-[#CFE7DC] text-[#173A2E]"
+                        }`}
+                      >
+                        Pago Completo
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-[#CFE7DC] p-5 flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                      <div className="font-black text-[#173A2E] text-sm">
+                        Bloqueo automatico por torneos
+                      </div>
+                      <div className="text-xs text-[#5F7D72] mt-0.5">
+                        Mientras tengas un torneo activo, bloquea todas las canchas en sus fechas
+                        para que no se puedan reservar turnos.
+                      </div>
+                    </div>
+                    <button
+                      onClick={() =>
+                        setConfig((current) =>
+                          current
+                            ? { ...current, autoBlockForTournaments: !current.autoBlockForTournaments }
+                            : current
+                        )
+                      }
+                      className={`px-4 py-2 rounded-xl text-sm font-black border transition-colors ${
+                        config!.autoBlockForTournaments
+                          ? "bg-[#0B8457] border-[#0B8457] text-white"
+                          : "bg-gray-100 border-gray-200 text-gray-400"
+                      }`}
+                    >
+                      {config!.autoBlockForTournaments ? "SI" : "NO"}
+                    </button>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-[#CFE7DC] p-5 flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                      <div className="font-black text-[#173A2E] text-sm">
+                        Bloqueo automatico por ligas
+                      </div>
+                      <div className="text-xs text-[#5F7D72] mt-0.5">
+                        Los partidos de liga con cancha asignada bloquean esa cancha; los que no
+                        tienen cancha asignada restan cupo de canchas disponibles en ese horario.
+                      </div>
+                    </div>
+                    <button
+                      onClick={() =>
+                        setConfig((current) =>
+                          current
+                            ? { ...current, autoBlockForLeagues: !current.autoBlockForLeagues }
+                            : current
+                        )
+                      }
+                      className={`px-4 py-2 rounded-xl text-sm font-black border transition-colors ${
+                        config!.autoBlockForLeagues
+                          ? "bg-[#0B8457] border-[#0B8457] text-white"
+                          : "bg-gray-100 border-gray-200 text-gray-400"
+                      }`}
+                    >
+                      {config!.autoBlockForLeagues ? "SI" : "NO"}
+                    </button>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-[#CFE7DC] p-5 flex items-center justify-between gap-4 flex-wrap">
+                    <div>
+                      <div className="font-black text-[#173A2E] text-sm">
+                        Reserva de turno 100% online
+                      </div>
+                      <div className="text-xs text-[#5F7D72] mt-0.5">
+                        {config!.onlineBookingEnabled
+                          ? "Cualquiera con el link puede reservar un turno sin descargar la app."
+                          : "Activala para compartir un link de reserva que funciona sin la app."}
+                      </div>
+                      {config!.onlineBookingEnabled && selectedComplex ? (
+                        <button
+                          onClick={async () => {
+                            const url = buildTurnoOnlineBookingUrl(uid, selectedComplex.complexKey);
+                            if (!url) return;
+                            await navigator.clipboard.writeText(url);
+                            showToast("Link copiado.", "success");
+                          }}
+                          className="flex items-center gap-1.5 text-xs font-bold text-[#086847] hover:underline mt-2"
+                        >
+                          <Link2 size={13} /> Copiar link de reserva online
+                        </button>
+                      ) : null}
+                    </div>
+                    <button
+                      onClick={() =>
+                        setConfig((current) =>
+                          current
+                            ? { ...current, onlineBookingEnabled: !current.onlineBookingEnabled }
+                            : current
+                        )
+                      }
+                      className={`px-4 py-2 rounded-xl text-sm font-black border transition-colors ${
+                        config!.onlineBookingEnabled
+                          ? "bg-[#0B8457] border-[#0B8457] text-white"
+                          : "bg-gray-100 border-gray-200 text-gray-400"
+                      }`}
+                    >
+                      {config!.onlineBookingEnabled ? "SI" : "NO"}
                     </button>
                   </div>
 
