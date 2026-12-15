@@ -159,11 +159,7 @@ export default function ReservarTurnoClient({
               ) : null}
               <div>
                 <h1 className="font-black text-3xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
-                {info.organizerName ? (
-                  <p className="text-xs font-bold uppercase tracking-wide mt-1" style={{ color: "#2F6FCF" }}>
-                    {info.organizerName}
-                  </p>
-                ) : null}
+                {info.address ? <p className="text-xs mt-1" style={{ color: "#9BB8AE" }}>{info.address}</p> : null}
               </div>
               <p className="text-sm" style={{ color: "#5F7D72" }}>
                 Este complejo todavía no tiene activada la reserva online. Podés reservar desde la app PadelNexo.
@@ -202,11 +198,6 @@ export default function ReservarTurnoClient({
                 ) : null}
                 <div>
                   <h1 className="font-black text-3xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
-                  {info.organizerName ? (
-                    <p className="text-xs font-bold uppercase tracking-wide mt-1" style={{ color: "#2F6FCF" }}>
-                      {info.organizerName}
-                    </p>
-                  ) : null}
                   {info.address ? <p className="text-xs mt-1" style={{ color: "#9BB8AE" }}>{info.address}</p> : null}
                 </div>
               </div>
