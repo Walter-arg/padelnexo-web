@@ -427,6 +427,145 @@ function getCourtPrice(court: Court | null, duration: number): number {
   return duration === 90 ? court.price90 : court.price60;
 }
 
+const ACTIVE_TOURNAMENT_STATUSES = [
+  "published",
+  "registration_open",
+  "registration_closed",
+  "building",
+  "in_progress",
+];
+
+type BlockMeta = { type: "torneo" } | { type: "liga"; categoria: string; sexo: string };
+
+function normalizeDayStartMillis(value: any): number {
+  const date = new Date(Number(value || 0));
+  if (Number.isNaN(date.getTime())) return 0;
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+function getActiveTournamentDateRanges(tournaments: any[], organizerId: string) {
+  return tournaments
+    .filter(
+      (t) => t.organizerId === organizerId && ACTIVE_TOURNAMENT_STATUSES.includes(String(t.status || ""))
+    )
+    .map((t) => ({
+      startDateMillis: normalizeDayStartMillis(t.startDateMillis),
+      endDateMillis: normalizeDayStartMillis(t.endDateMillis || t.startDateMillis),
+    }))
+    .filter((range) => range.startDateMillis > 0 && range.endDateMillis >= range.startDateMillis);
+}
+
+function extractLeagueMatchSchedule(league: any = {}) {
+  return (league?.fixture?.rounds || []).flatMap((round: any) =>
+    (round.matches || [])
+      .map((match: any) => ({
+        courtId: match.courtId || "",
+        dateMillis: normalizeDayStartMillis(
+          match.rescheduledDateMillis || round.rescheduledDateMillis || round.scheduledDateMillis || 0
+        ),
+        timeSlot: match.timeSlot || "",
+        categoria: league.categoria || "",
+        sexo: league.sexo || "",
+      }))
+      .filter((entry: any) => entry.dateMillis > 0 && entry.timeSlot)
+  );
+}
+
+// Combina el bloqueo por torneos (toda la cancha, todo el dia, mientras el
+// torneo esta activo) con el de ligas: un partido con cancha asignada
+// bloquea esa cancha puntual; uno sin cancha asignada resta un cupo
+// generico de las canchas restantes, en el orden configurado. Mismo
+// algoritmo que computeAutoBlockedSlotsByCourt en turnosService.js (app).
+function computeAutoBlockedSlotsByCourt({
+  autoBlockForLeagues,
+  autoBlockForTournaments,
+  courts,
+  leagueMatches,
+  tournamentDateRanges,
+}: {
+  autoBlockForLeagues: boolean;
+  autoBlockForTournaments: boolean;
+  courts: Court[];
+  leagueMatches: any[];
+  tournamentDateRanges: { startDateMillis: number; endDateMillis: number }[];
+}) {
+  const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+  const blockedByCourt = new Map<string, Map<number, Map<string, BlockMeta>>>(
+    courts.map((court) => [court.id, new Map()])
+  );
+
+  const addBlock = (courtId: string, dateMillis: number, slot: string, meta: BlockMeta) => {
+    const courtDays = blockedByCourt.get(courtId);
+    if (!courtDays) return;
+    const daySlots = courtDays.get(dateMillis) || new Map<string, BlockMeta>();
+    if (!daySlots.has(slot)) daySlots.set(slot, meta);
+    courtDays.set(dateMillis, daySlots);
+  };
+
+  if (autoBlockForTournaments) {
+    const meta: BlockMeta = { type: "torneo" };
+    tournamentDateRanges.forEach((range) => {
+      for (let dateMillis = range.startDateMillis; dateMillis <= range.endDateMillis; dateMillis += ONE_DAY_MS) {
+        courts.forEach((court) => {
+          HALF_HOUR_SLOTS.forEach((slot) => addBlock(court.id, dateMillis, slot, meta));
+        });
+      }
+    });
+  }
+
+  if (autoBlockForLeagues) {
+    const matchesByDateSlot = new Map<string, any[]>();
+    leagueMatches.forEach((match) => {
+      const key = `${match.dateMillis}|${match.timeSlot}`;
+      const list = matchesByDateSlot.get(key) || [];
+      list.push(match);
+      matchesByDateSlot.set(key, list);
+    });
+
+    matchesByDateSlot.forEach((matches) => {
+      const { dateMillis, timeSlot, categoria, sexo } = matches[0];
+      const slotBlocks = buildSlotBlocks(timeSlot, 60);
+      const meta: BlockMeta = { type: "liga", categoria, sexo };
+      const assignedCourtIds = new Set<string>();
+
+      matches
+        .filter((match) => match.courtId)
+        .forEach((match) => {
+          slotBlocks.forEach((slot) => addBlock(match.courtId, dateMillis, slot, meta));
+          assignedCourtIds.add(match.courtId);
+        });
+
+      let remainingDeficit = matches.filter((match) => !match.courtId).length;
+      for (const court of courts) {
+        if (remainingDeficit <= 0) break;
+        if (assignedCourtIds.has(court.id)) continue;
+        slotBlocks.forEach((slot) => addBlock(court.id, dateMillis, slot, meta));
+        assignedCourtIds.add(court.id);
+        remainingDeficit -= 1;
+      }
+    });
+  }
+
+  return blockedByCourt;
+}
+
+function formatAgendaBlockLabel(meta: BlockMeta | null): string {
+  if (!meta) return "";
+  if (meta.type === "torneo") return "Torneo";
+
+  const normalizedSexo = String(meta.sexo || "").trim().toLowerCase();
+  const branchLabel = normalizedSexo.startsWith("fem")
+    ? "Dama"
+    : normalizedSexo.startsWith("masc")
+    ? "Caballero"
+    : normalizedSexo
+    ? "Mixto"
+    : "";
+
+  return ["Liga", meta.categoria, branchLabel].filter(Boolean).join(" ");
+}
+
 function normalizePlayer(id: string, data: any): Player {
   const localidad = data.localidad || {};
   const location = data.location || {};
@@ -490,6 +629,10 @@ export default function TurnosPage() {
   const [guestName, setGuestName] = useState("");
   const [guestLastName, setGuestLastName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
+  const [organizerTournamentDateRanges, setOrganizerTournamentDateRanges] = useState<
+    { startDateMillis: number; endDateMillis: number }[]
+  >([]);
+  const [organizerLeagueMatches, setOrganizerLeagueMatches] = useState<any[]>([]);
 
   const showToast = (text: string, tone: "success" | "danger") => {
     setToast({ text, tone });
@@ -557,6 +700,29 @@ export default function TurnosPage() {
       .map((d) => ({ id: d.id, ...d.data() } as Reservation))
       .sort((a, b) => Number(b.dateMillis || 0) - Number(a.dateMillis || 0));
     setReservations(nextReservations);
+
+    const [tournamentsSnap, ownedLeaguesSnap, createdLeaguesSnap] = await Promise.all([
+      getDocs(
+        query(
+          collection(db, "tournaments"),
+          where("organizerId", "==", organizerId),
+          where("status", "in", ACTIVE_TOURNAMENT_STATUSES)
+        )
+      ),
+      getDocs(query(collection(db, "leagues"), where("organizerId", "==", organizerId))),
+      getDocs(query(collection(db, "leagues"), where("createdBy", "==", organizerId))),
+    ]);
+    setOrganizerTournamentDateRanges(
+      getActiveTournamentDateRanges(
+        tournamentsSnap.docs.map((d) => d.data() || {}),
+        organizerId
+      )
+    );
+    const leaguesById = new Map<string, any>();
+    [...ownedLeaguesSnap.docs, ...createdLeaguesSnap.docs].forEach((d) => {
+      leaguesById.set(d.id, d.data() || {});
+    });
+    setOrganizerLeagueMatches([...leaguesById.values()].flatMap((league) => extractLeagueMatchSchedule(league)));
   }
 
   async function ensurePlayersLoaded() {
@@ -583,6 +749,65 @@ export default function TurnosPage() {
   const selectedCourtId = selectedComplex ? selectedCourtByComplex[selectedComplex.complexKey] : "";
   const selectedCourt =
     selectedComplex?.courts.find((c) => c.id === selectedCourtId) || selectedComplex?.courts[0] || null;
+
+  const agendaAutoBlockedSlotsByCourt = useMemo(
+    () =>
+      computeAutoBlockedSlotsByCourt({
+        autoBlockForLeagues: config?.autoBlockForLeagues === true,
+        autoBlockForTournaments: config?.autoBlockForTournaments === true,
+        courts: selectedComplex?.courts || [],
+        leagueMatches: organizerLeagueMatches,
+        tournamentDateRanges: organizerTournamentDateRanges,
+      }),
+    [
+      config?.autoBlockForLeagues,
+      config?.autoBlockForTournaments,
+      organizerLeagueMatches,
+      organizerTournamentDateRanges,
+      selectedComplex,
+    ]
+  );
+
+  function getAgendaSlotBlockMeta(court: Court, slot: string): BlockMeta | null {
+    const blockedDays = agendaAutoBlockedSlotsByCourt.get(court.id);
+    const blockedSlots = blockedDays?.get(Number(selectedDay?.dateMillis || 0));
+    return blockedSlots?.get(slot) || null;
+  }
+
+  function getAgendaCellStatus(
+    court: Court,
+    slot: string,
+    reservation: Reservation | null
+  ): "confirmed" | "pending" | "closed" | "blocked" | "available" {
+    if (reservation) {
+      return reservation.status === "pending_organizer_confirmation" ? "pending" : "confirmed";
+    }
+    if (!(court.slotsByDate[String(selectedDay.dateMillis)] || []).includes(slot)) {
+      return "closed";
+    }
+    return getAgendaSlotBlockMeta(court, slot) ? "blocked" : "available";
+  }
+
+  function getAgendaVisibleSlots(complex: typeof selectedComplex): string[] {
+    const courts = complex?.courts || [];
+    return HALF_HOUR_SLOTS.filter((slot) =>
+      courts.some(
+        (court) =>
+          (court.slotsByDate[String(selectedDay.dateMillis)] || []).includes(slot) ||
+          reservations.some((r) => {
+            if (
+              !isActiveReservation(r) ||
+              r.complexKey !== complex!.complexKey ||
+              r.courtId !== court.id ||
+              Number(r.dateMillis || 0) !== selectedDay.dateMillis
+            ) {
+              return false;
+            }
+            return buildSlotBlocks(r.time, r.durationMinutes || 60).includes(slot);
+          })
+      )
+    );
+  }
 
   // Complejos/canchas reservables (mismo filtro que listBookableComplexes: habilitada
   // y con al menos un dia con horarios cargados).
@@ -1061,61 +1286,117 @@ export default function TurnosPage() {
                 <p className="text-sm text-gray-400">No hay canchas cargadas para esta sede.</p>
               )}
 
-              {selectedComplex?.courts.map((court) => {
-                const configuredSlots = court.slotsByDate[String(selectedDay.dateMillis)] || [];
+              {selectedComplex && selectedComplex.courts.length > 0 && (() => {
+                const courts = selectedComplex.courts;
+                const visibleSlots = getAgendaVisibleSlots(selectedComplex);
+
                 return (
-                  <div key={court.id} className="bg-white rounded-2xl border border-[#CFE7DC] p-4">
-                    <div className="font-black text-[#173A2E] text-sm mb-1">{court.name}</div>
-                    <div className="text-xs text-[#5F7D72] mb-3">
-                      {court.features.join(" - ") || "Sin caracteristicas"}
+                  <div className="bg-white rounded-2xl border border-[#CFE7DC] p-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#5F7D72]">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#1E6B45] inline-block" />
+                        Confirmada
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#5F7D72]">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#D99A1B] inline-block" />
+                        Pendiente
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#5F7D72]">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#EAF8F3] border border-[#92D4BE] inline-block" />
+                        Disponible
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#5F7D72]">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#F1F2F4] border border-[#E1E3E6] inline-block" />
+                        Sin turno
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#5F7D72]">
+                        <span className="w-2.5 h-2.5 rounded-sm bg-[#E7E1EC] border border-[#B9A9C9] inline-block" />
+                        Bloqueado
+                      </span>
                     </div>
-                    {configuredSlots.length === 0 ? (
+
+                    {visibleSlots.length === 0 ? (
                       <p className="text-xs text-gray-400">
-                        No hay horarios cargados para esta cancha en este dia.
+                        No hay horarios configurados para este dia.
                       </p>
                     ) : (
-                      <div className="flex flex-col gap-1.5">
-                        {chunkSlots(configuredSlots).map((row) => (
-                          <div key={row.join("-")} className="flex gap-1.5">
-                            {row.map((slot) => {
-                              const reservation = reservations.find((r) => {
-                                if (
-                                  !isActiveReservation(r) ||
-                                  r.complexKey !== selectedComplex.complexKey ||
-                                  r.courtId !== court.id ||
-                                  Number(r.dateMillis || 0) !== selectedDay.dateMillis
-                                ) {
-                                  return false;
-                                }
-                                return buildSlotBlocks(r.time, r.durationMinutes || 60).includes(slot);
-                              });
-                              const isStart = reservation?.time === slot;
-
-                              return (
-                                <button
-                                  key={slot}
-                                  disabled={!isStart}
-                                  onClick={() => reservation && setReservationDetail(reservation)}
-                                  className={`flex-1 text-xs font-bold py-2 rounded-lg border transition-colors ${
-                                    reservation
-                                      ? reservation.status === "pending_organizer_confirmation"
-                                        ? "bg-amber-50 border-amber-300 text-amber-700"
-                                        : "bg-[#0B8457] border-[#0B8457] text-white"
-                                      : "bg-white border-[#CFE7DC] text-[#5F7D72]"
-                                  } ${isStart ? "cursor-pointer" : reservation ? "cursor-default" : ""}`}
-                                >
-                                  {slot}
-                                  {isStart ? " · VER" : ""}
-                                </button>
-                              );
-                            })}
+                      <div className="overflow-x-auto">
+                        <div className="inline-flex flex-col">
+                          <div className="flex">
+                            <div className="w-14 flex-shrink-0" />
+                            {courts.map((court) => (
+                              <div
+                                key={`agenda-head-${court.id}`}
+                                className="w-20 flex-shrink-0 m-0.5 text-center text-[10px] font-black text-[#173A2E] truncate px-1"
+                              >
+                                {court.name}
+                              </div>
+                            ))}
                           </div>
-                        ))}
+                          {visibleSlots.map((slot) => (
+                            <div key={`agenda-row-${slot}`} className="flex items-center">
+                              <div className="w-14 flex-shrink-0 text-[11px] font-bold text-[#5F7D72]">
+                                {slot}
+                              </div>
+                              {courts.map((court) => {
+                                const reservation =
+                                  reservations.find((r) => {
+                                    if (
+                                      !isActiveReservation(r) ||
+                                      r.complexKey !== selectedComplex.complexKey ||
+                                      r.courtId !== court.id ||
+                                      Number(r.dateMillis || 0) !== selectedDay.dateMillis
+                                    ) {
+                                      return false;
+                                    }
+                                    return buildSlotBlocks(r.time, r.durationMinutes || 60).includes(slot);
+                                  }) || null;
+                                const status = getAgendaCellStatus(court, slot, reservation);
+                                const isReservationStart = reservation?.time === slot;
+                                const blockLabel =
+                                  status === "blocked"
+                                    ? formatAgendaBlockLabel(getAgendaSlotBlockMeta(court, slot))
+                                    : "";
+                                const statusClass =
+                                  status === "confirmed"
+                                    ? "bg-[#1E6B45] border-[#1E6B45]"
+                                    : status === "pending"
+                                      ? "bg-[#D99A1B] border-[#D99A1B]"
+                                      : status === "available"
+                                        ? "bg-[#EAF8F3] border-[#92D4BE]"
+                                        : status === "closed"
+                                          ? "bg-[#F1F2F4] border-[#E1E3E6]"
+                                          : "bg-[#E7E1EC] border-[#B9A9C9]";
+
+                                return (
+                                  <button
+                                    key={`agenda-cell-${court.id}-${slot}`}
+                                    disabled={!reservation}
+                                    onClick={() => reservation && setReservationDetail(reservation)}
+                                    className={`w-20 h-[30px] flex-shrink-0 m-0.5 rounded-md border flex items-center justify-center overflow-hidden ${statusClass} ${
+                                      reservation ? "cursor-pointer" : "cursor-default"
+                                    }`}
+                                  >
+                                    {isReservationStart ? (
+                                      <span className="text-[9px] font-extrabold text-white px-1 truncate">
+                                        {`Turno ${reservation.playerName || "reservado"}`}
+                                      </span>
+                                    ) : blockLabel ? (
+                                      <span className="text-[8px] font-bold text-[#5F4B73] px-1 truncate">
+                                        {blockLabel}
+                                      </span>
+                                    ) : null}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
                 );
-              })}
+              })()}
             </div>
           )}
 
