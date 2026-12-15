@@ -43,7 +43,7 @@ export default function ReservarTurnoClient({
   const [selectedCourtId, setSelectedCourtId] = useState("");
   const [selectedDateMillis, setSelectedDateMillis] = useState<number | null>(null);
   const [selectedSlot, setSelectedSlot] = useState("");
-  const [selectedDuration, setSelectedDuration] = useState(60);
+  const [selectedDuration, setSelectedDuration] = useState(90);
   const [playerName, setPlayerName] = useState("");
   const [playerPhone, setPlayerPhone] = useState("");
 
@@ -200,6 +200,9 @@ export default function ReservarTurnoClient({
                   <h1 className="font-black text-3xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
                   {info.address ? <p className="text-xs mt-1" style={{ color: "#9BB8AE" }}>{info.address}</p> : null}
                 </div>
+                <p className="text-xs font-black uppercase tracking-wide mt-1" style={{ color: "#2F6FCF" }}>
+                  Reservar turno online
+                </p>
               </div>
 
               {!info.courts.length ? (
