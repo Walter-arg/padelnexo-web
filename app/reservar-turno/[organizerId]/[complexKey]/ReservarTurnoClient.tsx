@@ -154,10 +154,17 @@ export default function ReservarTurnoClient({
           ) : !info.onlineBookingEnabled ? (
             <div className="flex flex-col items-center py-6 gap-3 text-center">
               {info.organizerLogoUrl ? (
-                <img src={info.organizerLogoUrl} alt="" className="w-14 h-14 rounded-full object-cover border"
+                <img src={info.organizerLogoUrl} alt="" className="w-20 h-20 rounded-full object-cover border-2"
                   style={{ borderColor: "#D5EADF" }} />
               ) : null}
-              <h1 className="font-black text-2xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
+              <div>
+                <h1 className="font-black text-3xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
+                {info.organizerName ? (
+                  <p className="text-xs font-bold uppercase tracking-wide mt-1" style={{ color: "#2F6FCF" }}>
+                    {info.organizerName}
+                  </p>
+                ) : null}
+              </div>
               <p className="text-sm" style={{ color: "#5F7D72" }}>
                 Este complejo todavía no tiene activada la reserva online. Podés reservar desde la app PadelNexo.
               </p>
@@ -188,13 +195,18 @@ export default function ReservarTurnoClient({
             </div>
           ) : (
             <div className="flex flex-col gap-5">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center text-center gap-2 pb-1">
                 {info.organizerLogoUrl ? (
-                  <img src={info.organizerLogoUrl} alt="" className="w-12 h-12 rounded-full object-cover flex-shrink-0 border"
+                  <img src={info.organizerLogoUrl} alt="" className="w-20 h-20 rounded-full object-cover border-2"
                     style={{ borderColor: "#D5EADF" }} />
                 ) : null}
                 <div>
-                  <h1 className="font-black text-2xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
+                  <h1 className="font-black text-3xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
+                  {info.organizerName ? (
+                    <p className="text-xs font-bold uppercase tracking-wide mt-1" style={{ color: "#2F6FCF" }}>
+                      {info.organizerName}
+                    </p>
+                  ) : null}
                   {info.address ? <p className="text-xs mt-1" style={{ color: "#9BB8AE" }}>{info.address}</p> : null}
                 </div>
               </div>
