@@ -153,7 +153,11 @@ export default function ReservarTurnoClient({
             </div>
           ) : !info.onlineBookingEnabled ? (
             <div className="flex flex-col items-center py-6 gap-3 text-center">
-              <h1 className="font-black text-xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
+              {info.organizerLogoUrl ? (
+                <img src={info.organizerLogoUrl} alt="" className="w-14 h-14 rounded-full object-cover border"
+                  style={{ borderColor: "#D5EADF" }} />
+              ) : null}
+              <h1 className="font-black text-2xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
               <p className="text-sm" style={{ color: "#5F7D72" }}>
                 Este complejo todavía no tiene activada la reserva online. Podés reservar desde la app PadelNexo.
               </p>
@@ -184,9 +188,15 @@ export default function ReservarTurnoClient({
             </div>
           ) : (
             <div className="flex flex-col gap-5">
-              <div>
-                <h1 className="font-black text-xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
-                {info.address ? <p className="text-xs mt-1" style={{ color: "#9BB8AE" }}>{info.address}</p> : null}
+              <div className="flex items-center gap-3">
+                {info.organizerLogoUrl ? (
+                  <img src={info.organizerLogoUrl} alt="" className="w-12 h-12 rounded-full object-cover flex-shrink-0 border"
+                    style={{ borderColor: "#D5EADF" }} />
+                ) : null}
+                <div>
+                  <h1 className="font-black text-2xl leading-tight" style={{ color: "#173A2E" }}>{info.name}</h1>
+                  {info.address ? <p className="text-xs mt-1" style={{ color: "#9BB8AE" }}>{info.address}</p> : null}
+                </div>
               </div>
 
               {!info.courts.length ? (
