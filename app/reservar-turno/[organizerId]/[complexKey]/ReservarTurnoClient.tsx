@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Loader2, AlertCircle, CheckCircle2, Smartphone, Apple, Clock, MessageCircle, XCircle } from "lucide-react";
+import { Calendar, Loader2, AlertCircle, CheckCircle2, Smartphone, Apple, Clock, MessageCircle, XCircle } from "lucide-react";
 import {
   buildPublicTurnoDayOptions,
   cancelPublicTurnoReservation,
@@ -159,7 +159,7 @@ export default function ReservarTurnoClient({
     <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "#F5F9FE" }}>
       <div className="w-full max-w-lg">
         <div className="flex items-center justify-center gap-2 mb-5">
-          <MapPin size={22} style={{ color: "#2F6FCF" }} />
+          <Calendar size={22} style={{ color: "#2F6FCF" }} />
           <span className="font-black text-lg" style={{ color: "#173A2E" }}>PadelNexo</span>
         </div>
 
@@ -343,22 +343,7 @@ export default function ReservarTurnoClient({
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <p className="text-sm font-black" style={{ color: "#2F6FCF" }}>HORARIOS DISPONIBLES</p>
-                      {info.organizerWhatsAppNumber ? (
-                        <a
-                          href={`https://wa.me/${info.organizerWhatsAppNumber}?text=${encodeURIComponent(
-                            `Tenes alguna duda? Comunicate con ${info.name}`
-                          )}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0"
-                          style={{ background: "#E5F7EC", color: "#1A7F5A" }}
-                        >
-                          <MessageCircle size={13} /> WhatsApp
-                        </a>
-                      ) : null}
-                    </div>
+                    <p className="text-sm font-black mb-2" style={{ color: "#2F6FCF" }}>HORARIOS DISPONIBLES</p>
                     {!availableSlots.length ? (
                       <p className="text-sm" style={{ color: "#9BB8AE" }}>No hay horarios disponibles ese día.</p>
                     ) : (
@@ -380,6 +365,20 @@ export default function ReservarTurnoClient({
                       </div>
                     )}
                   </div>
+
+                  {info.organizerWhatsAppNumber ? (
+                    <a
+                      href={`https://wa.me/${info.organizerWhatsAppNumber}?text=${encodeURIComponent(
+                        `Tenes alguna duda? Comunicate con ${info.name}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold"
+                      style={{ background: "#E5F7EC", color: "#1A7F5A" }}
+                    >
+                      <MessageCircle size={16} /> ¿Tenés alguna duda? Escribinos acá
+                    </a>
+                  ) : null}
 
                   {price > 0 ? (
                     <p className="text-sm font-bold" style={{ color: "#173A2E" }}>
