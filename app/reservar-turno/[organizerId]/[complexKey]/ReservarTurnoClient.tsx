@@ -220,20 +220,6 @@ export default function ReservarTurnoClient({
                   </p>
 
                   <div className="flex flex-col gap-2 w-full mt-3">
-                    {info?.organizerWhatsAppNumber ? (
-                      <a
-                        href={`https://wa.me/${info.organizerWhatsAppNumber}?text=${encodeURIComponent(
-                          `Tenes alguna duda? Comunicate con ${info.name}`
-                        )}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold"
-                        style={{ background: "#E5F7EC", color: "#1A7F5A" }}
-                      >
-                        <MessageCircle size={16} /> Hablar por WhatsApp
-                      </a>
-                    ) : null}
-
                     {!confirmCancelOpen ? (
                       <button
                         onClick={() => setConfirmCancelOpen(true)}
@@ -357,7 +343,22 @@ export default function ReservarTurnoClient({
                   </div>
 
                   <div>
-                    <p className="text-sm font-black mb-2" style={{ color: "#2F6FCF" }}>HORARIOS DISPONIBLES</p>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <p className="text-sm font-black" style={{ color: "#2F6FCF" }}>HORARIOS DISPONIBLES</p>
+                      {info.organizerWhatsAppNumber ? (
+                        <a
+                          href={`https://wa.me/${info.organizerWhatsAppNumber}?text=${encodeURIComponent(
+                            `Tenes alguna duda? Comunicate con ${info.name}`
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0"
+                          style={{ background: "#E5F7EC", color: "#1A7F5A" }}
+                        >
+                          <MessageCircle size={13} /> WhatsApp
+                        </a>
+                      ) : null}
+                    </div>
                     {!availableSlots.length ? (
                       <p className="text-sm" style={{ color: "#9BB8AE" }}>No hay horarios disponibles ese día.</p>
                     ) : (
