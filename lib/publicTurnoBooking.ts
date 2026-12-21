@@ -8,6 +8,8 @@ const GET_PUBLIC_TURNO_COMPLEX_INFO_URL =
   "https://southamerica-east1-padelnexo-7e4d5.cloudfunctions.net/getPublicTurnoComplexInfo";
 const SUBMIT_PUBLIC_TURNO_RESERVATION_URL =
   "https://southamerica-east1-padelnexo-7e4d5.cloudfunctions.net/submitPublicTurnoReservation";
+const CANCEL_PUBLIC_TURNO_RESERVATION_URL =
+  "https://southamerica-east1-padelnexo-7e4d5.cloudfunctions.net/cancelPublicTurnoReservation";
 
 export type PublicTurnoCourt = {
   id: string;
@@ -23,6 +25,7 @@ export type PublicTurnoComplexInfo = {
   organizerId: string;
   organizerName: string;
   organizerLogoUrl: string;
+  organizerWhatsAppNumber: string;
   complexKey: string;
   name: string;
   address: string;
@@ -69,6 +72,23 @@ export async function submitPublicTurnoReservation(payload: {
 
   if (!response.ok) {
     throw new Error(data?.error || "No pudimos crear la reserva.");
+  }
+
+  return data;
+}
+
+export async function cancelPublicTurnoReservation(
+  reservationId: string
+): Promise<{ id: string; status: string }> {
+  const response = await fetch(CANCEL_PUBLIC_TURNO_RESERVATION_URL, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({ reservationId }),
+  });
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data?.error || "No pudimos cancelar el turno.");
   }
 
   return data;

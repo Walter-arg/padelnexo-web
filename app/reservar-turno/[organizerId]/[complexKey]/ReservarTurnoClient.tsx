@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MapPin, Loader2, AlertCircle, CheckCircle2, Smartphone, Apple, Clock } from "lucide-react";
+import { MapPin, Loader2, AlertCircle, CheckCircle2, Smartphone, Apple, Clock, MessageCircle, XCircle } from "lucide-react";
 import {
   buildPublicTurnoDayOptions,
+  cancelPublicTurnoReservation,
   fetchPublicTurnoComplexInfo,
   getAvailableSlotsForCourt,
   isDurationAvailableForCourt,
@@ -49,7 +50,11 @@ export default function ReservarTurnoClient({
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [result, setResult] = useState<{ status: string } | null>(null);
+  const [result, setResult] = useState<{ id: string; status: string } | null>(null);
+
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
   const dayOptions = useMemo(() => buildPublicTurnoDayOptions(14), []);
 
@@ -133,6 +138,23 @@ export default function ReservarTurnoClient({
     }
   }
 
+  async function handleCancelReservation() {
+    if (!result) return;
+
+    setCancelling(true);
+    setCancelError("");
+
+    try {
+      const data = await cancelPublicTurnoReservation(result.id);
+      setResult(data);
+      setConfirmCancelOpen(false);
+    } catch (error: any) {
+      setCancelError(error?.message || "No pudimos cancelar el turno.");
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "#F5F9FE" }}>
       <div className="w-full max-w-lg">
@@ -179,15 +201,78 @@ export default function ReservarTurnoClient({
             </div>
           ) : result ? (
             <div className="flex flex-col items-center py-10 gap-3 text-center">
-              <CheckCircle2 size={32} style={{ color: "#1A7F5A" }} />
-              <h1 className="font-black text-xl" style={{ color: "#173A2E" }}>
-                {result.status === "confirmed" ? "¡Turno confirmado!" : "¡Turno reservado!"}
-              </h1>
-              <p className="text-sm" style={{ color: "#5F7D72" }}>
-                {result.status === "confirmed"
-                  ? "Tu turno quedó confirmado. El organizador coordinará el pago con vos."
-                  : "Tu turno quedó pendiente de confirmación del organizador, que se va a contactar para coordinar el pago."}
-              </p>
+              {result.status === "cancelled" ? (
+                <>
+                  <XCircle size={32} style={{ color: "#B24343" }} />
+                  <h1 className="font-black text-xl" style={{ color: "#173A2E" }}>Turno cancelado</h1>
+                  <p className="text-sm" style={{ color: "#5F7D72" }}>Tu turno quedó cancelado.</p>
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={32} style={{ color: "#1A7F5A" }} />
+                  <h1 className="font-black text-xl" style={{ color: "#173A2E" }}>
+                    {result.status === "confirmed" ? "¡Turno confirmado!" : "¡Turno reservado!"}
+                  </h1>
+                  <p className="text-sm" style={{ color: "#5F7D72" }}>
+                    {result.status === "confirmed"
+                      ? "Tu turno quedó confirmado. El organizador coordinará el pago con vos."
+                      : "Tu turno quedó pendiente de confirmación del organizador, que se va a contactar para coordinar el pago."}
+                  </p>
+
+                  <div className="flex flex-col gap-2 w-full mt-3">
+                    {info?.organizerWhatsAppNumber ? (
+                      <a
+                        href={`https://wa.me/${info.organizerWhatsAppNumber}?text=${encodeURIComponent(
+                          `Tenes alguna duda? Comunicate con ${info.name}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold"
+                        style={{ background: "#E5F7EC", color: "#1A7F5A" }}
+                      >
+                        <MessageCircle size={16} /> Hablar por WhatsApp
+                      </a>
+                    ) : null}
+
+                    {!confirmCancelOpen ? (
+                      <button
+                        onClick={() => setConfirmCancelOpen(true)}
+                        className="px-4 py-2.5 rounded-xl text-sm font-bold"
+                        style={{ background: "#FBEAEA", color: "#B24343" }}
+                      >
+                        Cancelar turno
+                      </button>
+                    ) : (
+                      <div className="flex flex-col gap-2 p-3 rounded-xl text-left" style={{ background: "#FBEAEA" }}>
+                        <p className="text-sm font-bold" style={{ color: "#B24343" }}>
+                          ¿Seguro que querés cancelar el turno?
+                        </p>
+                        {cancelError ? (
+                          <p className="text-xs font-bold" style={{ color: "#B24343" }}>{cancelError}</p>
+                        ) : null}
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => setConfirmCancelOpen(false)}
+                            disabled={cancelling}
+                            className="flex-1 px-3 py-2 rounded-xl text-sm font-bold disabled:opacity-60"
+                            style={{ background: "#FFFFFF", color: "#173A2E", border: "1px solid #E3B8B8" }}
+                          >
+                            Volver
+                          </button>
+                          <button
+                            onClick={handleCancelReservation}
+                            disabled={cancelling}
+                            className="flex-1 px-3 py-2 rounded-xl text-sm font-black text-white disabled:opacity-60"
+                            style={{ background: "#B24343" }}
+                          >
+                            {cancelling ? "Cancelando..." : "Sí, cancelar"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="flex flex-col gap-5">
