@@ -357,16 +357,16 @@ export default function ReservarTurnoClient({
                   </div>
 
                   <div>
-                    <p className="text-xs font-bold mb-2" style={{ color: "#5F7D72" }}>HORARIO</p>
+                    <p className="text-sm font-black mb-2" style={{ color: "#2F6FCF" }}>HORARIOS DISPONIBLES</p>
                     {!availableSlots.length ? (
                       <p className="text-sm" style={{ color: "#9BB8AE" }}>No hay horarios disponibles ese día.</p>
                     ) : (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap justify-center gap-2">
                         {availableSlots.map((slot) => (
                           <button
                             key={slot}
                             onClick={() => setSelectedSlot(slot)}
-                            className="flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-bold border"
+                            className="flex items-center justify-center gap-1 w-[92px] py-2 rounded-xl text-sm font-bold border"
                             style={
                               slot === selectedSlot
                                 ? { background: "#173A2E", borderColor: "#173A2E", color: "#FFFFFF" }
