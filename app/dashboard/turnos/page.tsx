@@ -50,12 +50,34 @@ const DEFAULT_SLOTS_BY_DAY: Record<string, string[]> = {
   "6": ["10:00", "11:30", "17:00", "18:30"],
 };
 
-const HALF_HOUR_SLOTS = Array.from({ length: 32 }, (_, index) => {
+// De 8:00 a 23:30 en el mismo dia, y despues 00:00 a 02:30 "madrugada" del
+// dia siguiente pero representadas como 24:00 a 26:30 (sin modulo 24) para
+// que sigan atadas al dateMillis de la noche en la que empezaron, igual que
+// HALF_HOUR_SLOTS en TurnosScreen.js (app). Para mostrarselas a una persona
+// como hora real de reloj hay que pasarlas por formatSlotForDisplay.
+const HALF_HOUR_SLOTS = Array.from({ length: 38 }, (_, index) => {
   const totalMinutes = 8 * 60 + index * 30;
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 });
+
+function formatSlotForDisplay(slot: string): string {
+  const [hours, minutes] = String(slot || "")
+    .split(":")
+    .map((part) => Number.parseInt(part, 10));
+
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    return slot;
+  }
+
+  const totalMinutes = hours * 60 + minutes;
+  const minutesInDay = ((totalMinutes % 1440) + 1440) % 1440;
+
+  return `${String(Math.floor(minutesInDay / 60)).padStart(2, "0")}:${String(
+    minutesInDay % 60
+  ).padStart(2, "0")}`;
+}
 const SLOT_ROW_SIZE = 4;
 const DURATIONS = [60, 90];
 const SAME_DAY_TOLERANCE_MINUTES = 15;
@@ -1336,7 +1358,7 @@ export default function TurnosPage() {
                           {visibleSlots.map((slot) => (
                             <div key={`agenda-row-${slot}`} className="flex items-center">
                               <div className="w-14 flex-shrink-0 text-[11px] font-bold text-[#5F7D72]">
-                                {slot}
+                                {formatSlotForDisplay(slot)}
                               </div>
                               {courts.map((court) => {
                                 const reservation =
@@ -1526,7 +1548,7 @@ export default function TurnosPage() {
                                         : "bg-white border-dashed border-gray-300 text-[#5F7D72] hover:border-[#0B8457]"
                                 }`}
                               >
-                                {slot}
+                                {formatSlotForDisplay(slot)}
                               </button>
                             );
                           })}
@@ -1794,7 +1816,7 @@ export default function TurnosPage() {
                                             : "bg-white border-[#CFE7DC] text-[#5F7D72] hover:border-[#0B8457]"
                                         }`}
                                       >
-                                        {slot}
+                                        {formatSlotForDisplay(slot)}
                                       </button>
                                     );
                                   })}
@@ -2066,7 +2088,7 @@ export default function TurnosPage() {
                 <div>
                   <div className="text-sm font-black text-[#173A2E]">{reservationDetail.courtName}</div>
                   <div className="text-xs text-[#5F7D72]">
-                    {reservationDetail.dateLabel} · {reservationDetail.time} hs ·{" "}
+                    {reservationDetail.dateLabel} · {formatSlotForDisplay(reservationDetail.time || "")} hs ·{" "}
                     {reservationDetail.durationMinutes || 60} min
                   </div>
                 </div>

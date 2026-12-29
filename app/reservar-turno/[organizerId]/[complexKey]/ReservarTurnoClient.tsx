@@ -6,6 +6,7 @@ import {
   buildPublicTurnoDayOptions,
   cancelPublicTurnoReservation,
   fetchPublicTurnoComplexInfo,
+  formatSlotForDisplay,
   getAvailableSlotsForCourt,
   isDurationAvailableForCourt,
   submitPublicTurnoReservation,
@@ -359,7 +360,7 @@ export default function ReservarTurnoClient({
                                 : { background: "#F5F9FE", borderColor: "#C9DCF5", color: "#173A2E" }
                             }
                           >
-                            <Clock size={13} /> {slot}
+                            <Clock size={13} /> {formatSlotForDisplay(slot)}
                           </button>
                         ))}
                       </div>

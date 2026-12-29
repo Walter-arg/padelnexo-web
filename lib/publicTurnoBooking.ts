@@ -94,13 +94,37 @@ export async function cancelPublicTurnoReservation(
   return data;
 }
 
+// Mismo rango que HALF_HOUR_SLOTS en TurnosScreen.js (app) y
+// app/dashboard/turnos/page.tsx (web): 8:00-23:30 y despues 24:00-26:30
+// (madrugada siguiente, sin modulo 24) atados al dateMillis de la noche en
+// la que empezaron.
 function buildHalfHourSlots() {
-  return Array.from({ length: 32 }, (_, index) => {
+  return Array.from({ length: 38 }, (_, index) => {
     const totalMinutes = 8 * 60 + index * 30;
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
   });
+}
+
+// Pasa un horario interno de madrugada ("24:30") a su hora real de reloj
+// ("00:30") para mostrarselo a una persona. Nunca usar el resultado para
+// guardar, comparar o buscar en slotsByDate/reservedSlotsByDate.
+export function formatSlotForDisplay(slot: string): string {
+  const [hours, minutes] = String(slot || "")
+    .split(":")
+    .map((part) => Number.parseInt(part, 10));
+
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    return slot;
+  }
+
+  const totalMinutes = hours * 60 + minutes;
+  const minutesInDay = ((totalMinutes % 1440) + 1440) % 1440;
+
+  return `${String(Math.floor(minutesInDay / 60)).padStart(2, "0")}:${String(
+    minutesInDay % 60
+  ).padStart(2, "0")}`;
 }
 
 export function buildPublicTurnoDayOptions(daysAhead = 14): { dateMillis: number; label: string }[] {
